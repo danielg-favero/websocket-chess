@@ -8,6 +8,7 @@ interface IGameStoreState {
 
 interface IGameStoreActions {
   setGame: (game: Game) => void;
+  clearGame: VoidFunction;
 }
 
 export interface IGameStore extends IGameStoreState, IGameStoreActions {}
@@ -21,4 +22,5 @@ export const useGame = create<IGameStore>((set) => ({
         ...game,
       } as Game,
     })),
+  clearGame: () => set({ game: null }),
 }));

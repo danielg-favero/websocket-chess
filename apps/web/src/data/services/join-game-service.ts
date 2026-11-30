@@ -11,15 +11,11 @@ export class JoinGameService implements IJoinGameService {
   constructor(private httpClient: IHTTPClient) {}
 
   async execute(payload: JoinGamePayload): Promise<GameRoom> {
-    const { gameRoomId, playerNickname, playerId } = payload;
+    const { gameRoomId } = payload;
 
     const response = await this.httpClient.sendRequest<GameRoom>({
       endpoint: `/game/${gameRoomId}/join`,
       method: HTTPMethod.PATCH,
-      body: {
-        playerNickname,
-        playerId,
-      },
     });
 
     return response.data;

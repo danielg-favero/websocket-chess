@@ -12,6 +12,7 @@ import { HTTPClient } from "@infra/http/client";
 import { useGame } from "@presentation/stores/game-store";
 import { useGameRoom } from "@presentation/stores/game-room-store";
 import { useCurrentPlayer } from "@presentation/stores/current-player.store";
+import { clearSession } from "@presentation/stores/clear-session";
 
 import { useGamePageModel } from "./game-page.model";
 import GamePageView from "./game-page.view";
@@ -36,6 +37,7 @@ export default function GamePageViewModel() {
     gameStore,
     gameRoomStore,
     currentPlayerStore,
+    clearSession,
     socketClient,
     joinGameRoomService,
     startGameService,

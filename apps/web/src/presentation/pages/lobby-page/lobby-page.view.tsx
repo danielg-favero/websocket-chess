@@ -16,13 +16,13 @@ export default function LobbyPageView(methods: IUseLobbyPageModel) {
   const {
     isCreatingGame,
     isJoiningGame,
-    newGameForm,
+    createGame,
     joinGameForm,
     isConnected,
   } = methods;
 
   return (
-    <div className="flex min-h-screen w-screen items-center justify-center p-4">
+    <div className="flex w-full flex-1 items-center justify-center p-4">
       <Card className="w-full max-w-100">
         <CardHeader>
           <CardTitle>Chess with Websocket</CardTitle>
@@ -38,34 +38,16 @@ export default function LobbyPageView(methods: IUseLobbyPageModel) {
               <TabsTrigger value="password">Join game</TabsTrigger>
             </TabsList>
             <TabsContent value="account" className="mt-2">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  newGameForm.handleSubmit();
-                }}
+              <Button
+                variant="default"
+                size="lg"
+                disabled={isCreatingGame || isJoiningGame || !isConnected}
+                onClick={createGame}
+                className="w-full"
               >
-                <FieldGroup>
-                  <newGameForm.AppField
-                    name="nickname"
-                    children={(field) => (
-                      <field.Input
-                        placeholder="Type your nickname"
-                        disabled={!isConnected}
-                      />
-                    )}
-                  />
-                  <Button
-                    variant="default"
-                    size="lg"
-                    disabled={isCreatingGame || !isConnected}
-                    type="submit"
-                    className="w-full"
-                  >
-                    {isCreatingGame && <Spinner />}
-                    Create new game
-                  </Button>
-                </FieldGroup>
-              </form>
+                {(isCreatingGame || isJoiningGame) && <Spinner />}
+                Create new game
+              </Button>
             </TabsContent>
             <TabsContent value="password" className="mt-2">
               <form
@@ -76,35 +58,24 @@ export default function LobbyPageView(methods: IUseLobbyPageModel) {
               >
                 <FieldGroup>
                   <joinGameForm.AppField
-                    name="nickname"
+                    name="gameRoomId"
                     children={(field) => (
                       <field.Input
-                        placeholder="Type your nickname"
+                        placeholder="Type the game code"
                         disabled={!isConnected}
                       />
                     )}
                   />
-                  <FieldGroup className="flex justify-between items-center gap-2">
-                    <joinGameForm.AppField
-                      name="gameRoomId"
-                      children={(field) => (
-                        <field.Input
-                          placeholder="Type the game code"
-                          disabled={!isConnected}
-                        />
-                      )}
-                    />
-                    <Button
-                      variant="default"
-                      type="submit"
-                      size="lg"
-                      className="w-full"
-                      disabled={isJoiningGame || !isConnected}
-                    >
-                      {isJoiningGame && <Spinner />}
-                      Join game
-                    </Button>
-                  </FieldGroup>
+                  <Button
+                    variant="default"
+                    type="submit"
+                    size="lg"
+                    className="w-full"
+                    disabled={isJoiningGame || !isConnected}
+                  >
+                    {isJoiningGame && <Spinner />}
+                    Join game
+                  </Button>
                 </FieldGroup>
               </form>
             </TabsContent>

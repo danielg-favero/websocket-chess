@@ -9,34 +9,25 @@ import type {
 
 import { useAppForm } from "@hooks/use-field-context";
 
-import type { ICurrentPlayerStore } from "@presentation/stores/current-player.store";
+import type { ISocketConnectionStore } from "@presentation/stores/socket-connection.store";
 
 import { LOBBY_PAGE_KEYS } from "./lobby-page.keys";
-import {
-  joinGameSchema,
-  newGameSchema,
-  type JoinGameSchema,
-} from "./lobby-page.schemas";
+import { joinGameSchema } from "./lobby-page.schemas";
 
 interface IUseLobbyPageModelParams {
   createGameService: ICreateGameRoomService;
   joinGameService: IJoinGameService;
-  currentPlayerStore: ICurrentPlayerStore;
+  socketConnectionStore: ISocketConnectionStore;
 }
 
 export const useLobbyPageModel = ({
   createGameService,
   joinGameService,
-  currentPlayerStore,
+  socketConnectionStore,
 }: IUseLobbyPageModelParams) => {
   const navigate = useNavigate();
 
-  const { mutateAsync: createGame, isPending: isCreatingGame } = useMutation({
-    mutationKey: LOBBY_PAGE_KEYS.CREATE_GAME,
-    mutationFn: () => createGameService.execute(),
-  });
-
-  const { mutateAsync: joinGame, isPending: isJoiningGame } = useMutation({
+  const { mutate: joinGame, isPending: isJoiningGame } = useMutation({
     mutationKey: LOBBY_PAGE_KEYS.JOIN_GAME,
     onSuccess: (response) => {
       navigate(`/game/${response.id}`);
@@ -44,51 +35,31 @@ export const useLobbyPageModel = ({
     mutationFn: (payload: JoinGamePayload) => joinGameService.execute(payload),
   });
 
-  const handleJoinGame = async (payload: JoinGameSchema) => {
-    const parsedValues = joinGameSchema.safeParse(payload);
-
-    if (!parsedValues.success || !currentPlayerStore.player?.id) {
-      return;
-    }
-
-    await joinGame({
-      gameRoomId: parsedValues.data.gameRoomId,
-      playerNickname: parsedValues.data.nickname,
-      playerId: currentPlayerStore.player.id,
-    });
-  };
-
-  const newGameForm = useAppForm({
-    defaultValues: {
-      nickname: "",
+  const { mutate: createGame, isPending: isCreatingGame } = useMutation({
+    mutationKey: LOBBY_PAGE_KEYS.CREATE_GAME,
+    onSuccess: ({ id }) => {
+      joinGame({ gameRoomId: id });
     },
-    validators: {
-      onSubmit: newGameSchema,
-    },
-    onSubmit: async ({ value }) => {
-      const { id } = await createGame();
-      await handleJoinGame({ gameRoomId: id, nickname: value.nickname });
-    },
+    mutationFn: () => createGameService.execute(),
   });
 
   const joinGameForm = useAppForm({
     defaultValues: {
-      nickname: "",
       gameRoomId: "",
     },
     validators: {
       onSubmit: joinGameSchema,
     },
-    onSubmit: async ({ value }) => {
-      await handleJoinGame(value);
+    onSubmit: ({ value }) => {
+      joinGame(joinGameSchema.parse(value));
     },
   });
 
   return {
-    isConnected: !!currentPlayerStore.player?.id,
+    isConnected: socketConnectionStore.isConnected,
     isCreatingGame,
     isJoiningGame,
-    newGameForm,
+    createGame: () => createGame(),
     joinGameForm,
   };
 };

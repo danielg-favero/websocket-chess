@@ -3,7 +3,7 @@ import { JoinGameService } from "@data/services/join-game-service";
 
 import { HTTPClient } from "@infra/http/client";
 
-import { useCurrentPlayer } from "@presentation/stores/current-player.store";
+import { useSocketConnectionStore } from "@presentation/stores/socket-connection.store";
 
 import { useLobbyPageModel } from "./lobby-page.model";
 import LobbyPageView from "./lobby-page.view";
@@ -13,12 +13,12 @@ const createGameService = new CreateGameRoomService(httpClient);
 const joinGameService = new JoinGameService(httpClient);
 
 export default function LobbyPageViewModel() {
-  const currentPlayerStore = useCurrentPlayer();
+  const socketConnectionStore = useSocketConnectionStore();
 
   const methods = useLobbyPageModel({
     createGameService,
     joinGameService,
-    currentPlayerStore,
+    socketConnectionStore,
   });
 
   return <LobbyPageView {...methods} />;

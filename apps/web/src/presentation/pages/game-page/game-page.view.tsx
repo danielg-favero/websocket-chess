@@ -22,7 +22,7 @@ export default function GamePageView({
 
   return (
     <>
-      <div className="flex flex-col gap-4 min-h-screen w-screen items-center justify-center p-4">
+      <div className="flex flex-col gap-4 w-full flex-1 items-center justify-center p-4">
         <GameRoomStatusBlockScreen status={gameRoom.status} />
         {gameRoom.status === "WAITING_GAME_START" && (
           <Button

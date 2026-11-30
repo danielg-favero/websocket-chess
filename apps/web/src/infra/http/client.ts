@@ -29,13 +29,14 @@ export class HTTPClient implements IHTTPClient {
         data: body,
         headers,
         params,
+        withCredentials: true,
       });
 
       return response;
     } catch (error) {
       if (isAxiosError(error)) {
         const message = error.response?.data?.error || error.message;
-        throw new ApiError(message);
+        throw new ApiError(message, error.response?.status);
       }
 
       throw error;

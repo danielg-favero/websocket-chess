@@ -1,19 +1,35 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 
 import { Toaster } from "@components/ui/sonner";
 
-import { useSocketConnection } from "@hooks/use-socket-connection";
-
-import { socketClient } from "@infra/socket/instance";
+import { ApiError } from "@domain/errors/http/api-error";
+import { ErrorCodes } from "@domain/errors/codes";
 
 import { toast } from "@lib/toast";
 
 import AppRouter from "@presentation/routes/app-router";
-import { useCurrentPlayer } from "@presentation/stores/current-player.store";
+import { clearSession } from "@presentation/stores/clear-session";
 
 import "./index.css";
 
+const handleUnauthorized = (error: Error) => {
+  if (error instanceof ApiError && error.code === ErrorCodes.UNAUTHORIZED) {
+    clearSession();
+  }
+};
+
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: handleUnauthorized,
+  }),
+  mutationCache: new MutationCache({
+    onError: handleUnauthorized,
+  }),
   defaultOptions: {
     mutations: {
       onError: (error) => {
@@ -24,13 +40,6 @@ const queryClient = new QueryClient({
 });
 
 function App() {
-  const currentPlayerStore = useCurrentPlayer();
-
-  useSocketConnection({
-    socketClient,
-    currentPlayerStore,
-  });
-
   return (
     <QueryClientProvider client={queryClient}>
       <AppRouter />

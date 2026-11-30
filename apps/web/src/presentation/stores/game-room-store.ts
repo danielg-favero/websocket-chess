@@ -8,6 +8,7 @@ interface IGameRoomStoreState {
 
 interface IGameRoomStoreActions {
   setGameRoom: (gameRoom: GameRoom) => void;
+  clearGameRoom: VoidFunction;
 }
 
 export interface IGameRoomStore
@@ -22,4 +23,5 @@ export const useGameRoom = create<IGameRoomStore>((set) => ({
         ...gameRoom,
       } as GameRoom,
     })),
+  clearGameRoom: () => set({ gameRoom: null }),
 }));
