@@ -25,7 +25,10 @@
     "lint": "turbo run lint",
     "lint:web": "turbo run lint --filter=web",
     "lint:server": "turbo run lint --filter=server",
-    "test:server": "turbo run test --filter=server"
+    "test:server": "turbo run test --filter=server",
+    "db:generate": "turbo run db:generate --filter=server",
+    "db:migrate": "turbo run db:migrate --filter=server --ui=tui",
+    "db:studio": "turbo run db:studio --filter=server"
   },
   "packageManager": "npm@10.9.4"
 }
