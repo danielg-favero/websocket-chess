@@ -1,4 +1,4 @@
-import { logger } from "@websocket-chess/shared";
+import { Logger } from "@websocket-chess/shared";
 import { Router } from "express";
 
 import { joinGameUseCase } from "container";
@@ -6,6 +6,8 @@ import { joinGameUseCase } from "container";
 import { validate } from "@transport/http/middlewares/validate";
 
 import { joinGameSchema, JoinGameInput } from "./join-game.schema";
+
+const logger = new Logger("joinGameRoute");
 
 export const joinGameRoute = Router();
 

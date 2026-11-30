@@ -2,7 +2,7 @@ import { json } from "express";
 import cors from "cors";
 import socketIo from "socket.io";
 
-import { logger } from "@websocket-chess/shared";
+import { Logger } from "@websocket-chess/shared";
 
 import { env } from "@config/env";
 
@@ -14,6 +14,8 @@ import { gameRoutes } from "@transport/http/routes/game";
 import { errorMiddleware } from "@transport/http/middlewares/error-middleware";
 import { handleSocketMessage } from "@transport/websocket/handlers/messages.handler";
 import { SocketClient } from "@transport/websocket/client";
+
+const logger = new Logger("Server");
 
 const expressApp = new ExpressAppBuilder()
   .withMiddleware(json())

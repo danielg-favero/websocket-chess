@@ -1,5 +1,3 @@
-import { logger } from "@websocket-chess/shared";
-
 import { ICreateGameService } from "./create-game-service.types";
 
 import { IGameRepository } from "../repositories/types";

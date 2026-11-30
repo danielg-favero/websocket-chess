@@ -1,10 +1,12 @@
-import { logger } from "@websocket-chess/shared";
+import { Logger } from "@websocket-chess/shared";
 
 import { movePieceUseCase } from "container";
 
 import { ISocketClient } from "@transport/websocket/types";
 
 import { MovePieceMessage } from "./move-piece.schema";
+
+const logger = new Logger(movePieceMessage.name);
 
 export async function movePieceMessage(
   socketClient: ISocketClient,

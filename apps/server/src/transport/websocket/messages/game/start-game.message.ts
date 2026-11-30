@@ -1,10 +1,12 @@
-import { logger } from "@websocket-chess/shared";
+import { Logger } from "@websocket-chess/shared";
 
 import { startGameUseCase } from "container";
 
 import { ISocketClient } from "@transport/websocket/types";
 
 import { StartGameMessage } from "./start-game.schema";
+
+const logger = new Logger(startGameMessage.name);
 
 export async function startGameMessage(
   socketClient: ISocketClient,

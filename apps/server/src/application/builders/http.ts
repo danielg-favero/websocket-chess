@@ -1,9 +1,10 @@
-import { logger } from "@websocket-chess/shared";
+import { Logger } from "@websocket-chess/shared";
 
 import { Express } from "express";
 import http from "http";
 
 export class HttpServerBuilder {
+  private readonly logger = new Logger(HttpServerBuilder.name);
   private httpServer: http.Server;
   private port!: number;
 
@@ -18,7 +19,7 @@ export class HttpServerBuilder {
 
   public onListening(callback: () => void) {
     if (!this.port) {
-      logger.error("HTTP Server Port is not defined");
+      this.logger.error("HTTP Server Port is not defined");
       throw new Error("HTTP Server Port is not defined");
     }
 
@@ -27,7 +28,7 @@ export class HttpServerBuilder {
   }
 
   public build() {
-    logger.log("HTTP Server built successfully");
+    this.logger.log("HTTP Server built successfully");
     return this.httpServer;
   }
 }

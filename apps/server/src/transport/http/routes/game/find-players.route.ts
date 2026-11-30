@@ -1,4 +1,4 @@
-import { logger } from "@websocket-chess/shared";
+import { Logger } from "@websocket-chess/shared";
 import { Router } from "express";
 
 import { findPlayersByGameRoomIdUseCase } from "container";
@@ -6,6 +6,8 @@ import { findPlayersByGameRoomIdUseCase } from "container";
 import { validate } from "@transport/http/middlewares/validate";
 
 import { findPlayersSchema, FindPlayersInput } from "./find-players.schema";
+
+const logger = new Logger("findPlayersRoute");
 
 export const findPlayersRoute = Router();
 

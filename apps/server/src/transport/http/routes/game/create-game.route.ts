@@ -1,7 +1,9 @@
-import { logger } from "@websocket-chess/shared";
+import { Logger } from "@websocket-chess/shared";
 import { Router } from "express";
 
 import { createGameUseCase } from "container";
+
+const logger = new Logger("createGameRoute");
 
 export const createGameRoute = Router();
 

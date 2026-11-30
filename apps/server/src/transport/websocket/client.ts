@@ -1,7 +1,6 @@
 import { Socket } from "socket.io";
 
 import { ISocketClient, SocketMessageCallback } from "./types";
-import { logger } from "@websocket-chess/shared";
 
 export class SocketClient implements ISocketClient {
   readonly clientId: string;
