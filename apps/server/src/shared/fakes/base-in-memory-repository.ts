@@ -10,17 +10,17 @@ export abstract class BaseInMemoryRepository<
     return item;
   }
 
-  async find(id: string): Promise<T | undefined> {
-    return this.items.get(id);
+  async find(id: string): Promise<T | null> {
+    return this.items.get(id) ?? null;
   }
 
   async delete(id: string): Promise<void> {
     this.items.delete(id);
   }
 
-  async update(id: string, item: T): Promise<T | undefined> {
+  async update(id: string, item: T): Promise<T | null> {
     if (!this.items.has(id)) {
-      return undefined;
+      return null;
     }
 
     this.items.set(id, item);

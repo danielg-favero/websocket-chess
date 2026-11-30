@@ -1,3 +1,5 @@
+import { prisma } from "@lib/prisma";
+
 import { CreateGameUseCase } from "@application/use-cases/create-game-use-case";
 import { JoinGameUseCase } from "@application/use-cases/join-game-use-case";
 import { StartGameUseCase } from "@application/use-cases/start-game-use-case";
@@ -6,6 +8,8 @@ import { JoinSocketRoomUseCase } from "@application/use-cases/join-socket-room-u
 import { MovePieceUseCase } from "@application/use-cases/move-piece-use-case";
 import { CapturePieceUseCase } from "@application/use-cases/capture-piece-use-case";
 import { FindPlayersByGameRoomIdUseCase } from "@application/use-cases/find-players-by-game-room-id-use-case";
+import { CreateUserUseCase } from "@application/use-cases/create-user-use-case";
+import { LoginUseCase } from "@application/use-cases/login-use-case";
 
 import { InMemoryGameRoomRepository } from "@modules/game-room/repositories/in-memory-game-room-repository";
 import { InMemoryGameRepository } from "@modules/game/repositories/in-memory-game-repository";
@@ -20,10 +24,14 @@ import { ValidatePlayerNotInRoomService } from "@modules/game-room/services/vali
 import { ValidatePlayerAlreadyInRoomService } from "@modules/game-room/services/validate-player-already-in-room";
 import { FindPlayerService } from "@modules/player/services/find-player-service";
 import { UpdateGameService } from "@modules/game/services/update-game-service";
+import { UserRepository } from "@modules/auth/repositories/user-repository";
+import { CreateUserService } from "@modules/auth/services/create-user-service";
+import { LoginService } from "@modules/auth/services/login-service";
 
 export const gameRoomRepository = new InMemoryGameRoomRepository();
 export const gameRepository = new InMemoryGameRepository();
 export const playerRepository = new InMemoryPlayerRepository();
+export const userRepository = new UserRepository(prisma);
 
 export const createGameRoomService = new CreateGameRoomService(
   gameRoomRepository,
@@ -41,6 +49,8 @@ export const validatePlayerNotInRoomService =
 export const validatePlayerAlreadyInRoomService =
   new ValidatePlayerAlreadyInRoomService(gameRoomRepository);
 export const updateGameService = new UpdateGameService(gameRepository);
+export const createUserService = new CreateUserService(userRepository);
+export const loginService = new LoginService(userRepository);
 
 export const createGameUseCase = new CreateGameUseCase(
   createGameRoomService,
@@ -84,3 +94,7 @@ export const capturePieceUseCase = new CapturePieceUseCase(
 
 export const findPlayersByGameRoomIdUseCase =
   new FindPlayersByGameRoomIdUseCase(findPlayerService, findGameRoomService);
+
+export const createUserUseCase = new CreateUserUseCase(createUserService);
+
+export const loginUseCase = new LoginUseCase(loginService);

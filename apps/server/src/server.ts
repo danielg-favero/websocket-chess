@@ -10,6 +10,7 @@ import { ExpressAppBuilder } from "@application/builders/express";
 import { HttpServerBuilder } from "@application/builders/http";
 import { WebsocketServerBuilder } from "@application/builders/websocket";
 
+import { authRoutes } from "@transport/http/routes/auth";
 import { gameRoutes } from "@transport/http/routes/game";
 import { errorMiddleware } from "@transport/http/middlewares/error-middleware";
 import { handleSocketMessage } from "@transport/websocket/handlers/messages.handler";
@@ -20,6 +21,7 @@ const logger = new Logger("Server");
 const expressApp = new ExpressAppBuilder()
   .withMiddleware(json())
   .withMiddleware(cors())
+  .withMiddleware(authRoutes)
   .withMiddleware(gameRoutes)
   .withErrorMiddleware(errorMiddleware)
   .build();

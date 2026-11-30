@@ -7,7 +7,12 @@ module.exports = {
   testEnvironment: "node",
   transform: {
     ...tsJestTransformCfg,
+    "/node_modules/uuid/.+\\.js$": [
+      "ts-jest",
+      { tsconfig: { allowJs: true, module: "commonjs", target: "ES2020" } },
+    ],
   },
+  transformIgnorePatterns: ["/node_modules/(?!uuid/)"],
   moduleNameMapper: {
     "^@websocket-chess/shared$": "<rootDir>/../../packages/shared/src/index.ts",
     "^@config/(.*)$": "<rootDir>/src/config/$1",
