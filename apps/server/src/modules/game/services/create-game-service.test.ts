@@ -8,9 +8,9 @@ describe("CreateGameService", () => {
     const gameRepository = new InMemoryGameRepository();
     const createGameService = new CreateGameService(gameRepository);
 
-    const game = await createGameService.execute({ id: "1" });
+    const game = await createGameService.execute();
 
-    expect(game.id).toEqual("1");
+    expect(game.version).toEqual(0);
     expect(game.turn).toEqual(new Color("WHITE"));
     expect(game.capturedPieces).toEqual({ WHITE: [], BLACK: [] });
   });

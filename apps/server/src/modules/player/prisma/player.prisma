@@ -1,0 +1,12 @@
+model Player {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  gameRoomId String   @map("game_room_id") @db.Uuid
+  color      Color
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameRoom   GameRoom @relation(fields: [gameRoomId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gameRoomId])
+  @@unique([gameRoomId, color])
+  @@map("players")
+}

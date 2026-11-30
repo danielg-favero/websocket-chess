@@ -1,0 +1,18 @@
+import { z } from "zod";
+
+const pieceSchema = z.object({
+  color: z.object({ value: z.enum(["WHITE", "BLACK"]) }),
+  type: z.enum(["KING", "QUEEN", "ROOK", "BISHOP", "KNIGHT", "PAWN"]),
+  status: z.enum(["ACTIVE", "CAPTURED", "PROMOTED"]),
+});
+
+export const boardSchema = z.object({
+  grid: z.array(z.array(pieceSchema.nullable())),
+});
+
+export const capturedPiecesSchema = z.object({
+  WHITE: z.array(pieceSchema),
+  BLACK: z.array(pieceSchema),
+});
+
+export type StoredPiece = z.infer<typeof pieceSchema>;

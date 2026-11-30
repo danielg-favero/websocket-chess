@@ -3,18 +3,35 @@ import { InMemoryPlayerRepository } from "../repositories/in-memory-player-repos
 import { CreatePlayerService } from "./create-player-service";
 
 describe("CreatePlayerService", () => {
-  it("Should create a new game", async () => {
-    const playerRepository = new InMemoryPlayerRepository();
-    const createPlayerService = new CreatePlayerService(playerRepository);
+  const playerData = {
+    userId: "1",
+    gameRoomId: "1",
+    nickname: "test",
+    color: "WHITE" as const,
+  };
 
-    const player = await createPlayerService.execute({
-      id: "1",
-      nickname: "test",
-      color: "WHITE",
-    });
+  it("Should create a new player", async () => {
+    const createPlayerService = new CreatePlayerService(
+      new InMemoryPlayerRepository(),
+    );
 
-    expect(player.id).toEqual("1");
+    const player = await createPlayerService.execute(playerData);
+
+    expect(player.id).not.toEqual(player.userId);
+    expect(player.userId).toEqual("1");
     expect(player.nickname).toEqual("test");
-    expect(player.color).toBeNull();
+    expect(player.isWhite()).toBe(true);
+  });
+
+  it("Should throw an error if the color is already taken", async () => {
+    const createPlayerService = new CreatePlayerService(
+      new InMemoryPlayerRepository(),
+    );
+
+    await createPlayerService.execute(playerData);
+
+    await expect(
+      createPlayerService.execute({ ...playerData, userId: "2" }),
+    ).rejects.toThrow("Player slot is no longer available");
   });
 });

@@ -1,6 +1,5 @@
-import { NotFoundError } from "@shared/errors/not-found-error";
-
 import { IGameRepository } from "../repositories/game-repository.types";
+import { GameConflictError } from "../domain/errors/game-conflict";
 import { IUpdateGameDTO } from "../dtos/update-game.dto";
 import { IUpdateGameService } from "./update-game-service.types";
 
@@ -11,7 +10,7 @@ export class UpdateGameService implements IUpdateGameService {
     const updatedGame = await this.gameRepository.update(game.id, game);
 
     if (!updatedGame) {
-      throw new NotFoundError(`Game ${game.id}`);
+      throw new GameConflictError();
     }
 
     return updatedGame;

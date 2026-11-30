@@ -1,7 +1,7 @@
-import { ValidationError } from "@shared/errors/validation-error";
+import { ForbiddenError } from "@shared/errors/forbidden-error";
 
-export class PlayerNotInGameRoomError extends ValidationError {
-  constructor(playerId: string) {
-    super(`Player ${playerId} has not joined the gameroom`);
+export class PlayerNotInGameRoomError extends ForbiddenError {
+  constructor() {
+    super("User is not a player of this gameroom");
   }
 }

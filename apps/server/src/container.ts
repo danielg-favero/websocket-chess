@@ -4,6 +4,7 @@ import { prisma } from "@lib/prisma";
 
 import { CreateGameUseCase } from "@application/use-cases/create-game-use-case";
 import { JoinGameUseCase } from "@application/use-cases/join-game-use-case";
+import { LeaveGameUseCase } from "@application/use-cases/leave-game-use-case";
 import { StartGameUseCase } from "@application/use-cases/start-game-use-case";
 import { FindGameUseCase } from "@application/use-cases/find-game-use-case";
 import { JoinSocketRoomUseCase } from "@application/use-cases/join-socket-room-use-case";
@@ -15,17 +16,16 @@ import { LoginUseCase } from "@application/use-cases/login-use-case";
 import { LogoutUseCase } from "@application/use-cases/logout-use-case";
 import { AuthenticateUseCase } from "@application/use-cases/authenticate-use-case";
 
-import { InMemoryGameRoomRepository } from "@modules/game-room/repositories/in-memory-game-room-repository";
-import { InMemoryGameRepository } from "@modules/game/repositories/in-memory-game-repository";
-import { InMemoryPlayerRepository } from "@modules/player/repositories/in-memory-player-repository";
+import { GameRoomRepository } from "@modules/game-room/repositories/game-room-repository";
+import { GameRepository } from "@modules/game/repositories/game-repository";
+import { PlayerRepository } from "@modules/player/repositories/player-repository";
 import { CreateGameRoomService } from "@modules/game-room/services/create-game-room-service";
 import { CreateGameService } from "@modules/game/services/create-game-service";
 import { FindGameRoomService } from "@modules/game-room/services/find-game-room-service";
 import { UpdateGameRoomService } from "@modules/game-room/services/update-game-room-service";
 import { CreatePlayerService } from "@modules/player/services/create-player-service";
 import { FindGameService } from "@modules/game/services/find-game-service";
-import { ValidatePlayerNotInRoomService } from "@modules/game-room/services/validate-player-not-in-room";
-import { ValidatePlayerAlreadyInRoomService } from "@modules/game-room/services/validate-player-already-in-room";
+import { DeletePlayerService } from "@modules/player/services/delete-player-service";
 import { FindPlayerService } from "@modules/player/services/find-player-service";
 import { UpdateGameService } from "@modules/game/services/update-game-service";
 import { UserRepository } from "@modules/auth/repositories/user-repository";
@@ -42,9 +42,9 @@ import { SessionCookie } from "@transport/http/cookies/session-cookie";
 
 export const sessionCookie = new SessionCookie(env.NODE_ENV === "production");
 
-export const gameRoomRepository = new InMemoryGameRoomRepository();
-export const gameRepository = new InMemoryGameRepository();
-export const playerRepository = new InMemoryPlayerRepository();
+export const gameRoomRepository = new GameRoomRepository(prisma);
+export const gameRepository = new GameRepository(prisma);
+export const playerRepository = new PlayerRepository(prisma);
 export const userRepository = new UserRepository(prisma);
 export const sessionRepository = new SessionRepository(prisma);
 
@@ -57,12 +57,9 @@ export const updateGameRoomService = new UpdateGameRoomService(
   gameRoomRepository,
 );
 export const createPlayerService = new CreatePlayerService(playerRepository);
+export const deletePlayerService = new DeletePlayerService(playerRepository);
 export const findPlayerService = new FindPlayerService(playerRepository);
 export const findGameService = new FindGameService(gameRepository);
-export const validatePlayerNotInRoomService =
-  new ValidatePlayerNotInRoomService(gameRoomRepository);
-export const validatePlayerAlreadyInRoomService =
-  new ValidatePlayerAlreadyInRoomService(gameRoomRepository);
 export const updateGameService = new UpdateGameService(gameRepository);
 export const createUserService = new CreateUserService(userRepository);
 export const loginService = new LoginService(userRepository);
@@ -83,7 +80,12 @@ export const joinGameUseCase = new JoinGameUseCase(
   findGameRoomService,
   updateGameRoomService,
   createPlayerService,
-  validatePlayerAlreadyInRoomService,
+);
+
+export const leaveGameUseCase = new LeaveGameUseCase(
+  findGameRoomService,
+  updateGameRoomService,
+  deletePlayerService,
 );
 
 export const startGameUseCase = new StartGameUseCase(
@@ -96,26 +98,22 @@ export const findGameUseCase = new FindGameUseCase(findGameRoomService);
 export const joinSocketRoomUseCase = new JoinSocketRoomUseCase(
   findGameRoomService,
   findGameService,
-  findPlayerService,
-  validatePlayerNotInRoomService,
 );
 
 export const movePieceUseCase = new MovePieceUseCase(
   findGameRoomService,
   findGameService,
   updateGameService,
-  validatePlayerNotInRoomService,
 );
 
 export const capturePieceUseCase = new CapturePieceUseCase(
   findGameRoomService,
   findGameService,
   updateGameService,
-  validatePlayerNotInRoomService,
 );
 
 export const findPlayersByGameRoomIdUseCase =
-  new FindPlayersByGameRoomIdUseCase(findPlayerService, findGameRoomService);
+  new FindPlayersByGameRoomIdUseCase(findGameRoomService);
 
 export const createUserUseCase = new CreateUserUseCase(createUserService);
 

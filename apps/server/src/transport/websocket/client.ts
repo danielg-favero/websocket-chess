@@ -1,12 +1,18 @@
 import { Socket } from "socket.io";
 
+import { User } from "@modules/auth/domain/entities/user.entity";
+
 import { ISocketClient, SocketMessageCallback } from "./types";
 
 export class SocketClient implements ISocketClient {
   readonly clientId: string;
+  readonly user: User;
+  readonly token: string;
 
   constructor(private socket: Socket) {
     this.clientId = socket.id;
+    this.user = socket.data.user;
+    this.token = socket.data.token;
   }
 
   emit(data: Record<string, any>) {
@@ -19,6 +25,14 @@ export class SocketClient implements ISocketClient {
 
   joinRoom(roomId: string) {
     this.socket.join(roomId);
+  }
+
+  leaveRoom(roomId: string) {
+    this.socket.leave(roomId);
+  }
+
+  disconnect() {
+    this.socket.disconnect(true);
   }
 
   send(data: Record<string, any>) {

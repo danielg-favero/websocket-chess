@@ -3,9 +3,10 @@ import { Position } from "../position.object";
 import { Color } from "../color.object";
 import { Board } from "../board.object";
 
-export class Pawn extends Piece {
-  private isFirstMove: boolean = true;
+const WHITE_INITIAL_ROW = 6;
+const BLACK_INITIAL_ROW = 1;
 
+export class Pawn extends Piece {
   constructor(color: Color) {
     super(color, "PAWN");
   }
@@ -37,15 +38,17 @@ export class Pawn extends Piece {
     if (this.color.isBlack() && direction.y !== 1) return false;
 
     if (from.y === to.y - direction.y) {
-      this.isFirstMove = false;
       return true;
     }
 
-    if (this.isFirstMove && from.y === to.y - direction.y * 2) {
-      this.isFirstMove = false;
-      return true;
-    }
+    return this.isFirstMove(from) && from.y === to.y - direction.y * 2;
+  }
 
-    return false;
+  private isFirstMove(from: Position): boolean {
+    const initialRow = this.color.isWhite()
+      ? WHITE_INITIAL_ROW
+      : BLACK_INITIAL_ROW;
+
+    return from.y === initialRow;
   }
 }

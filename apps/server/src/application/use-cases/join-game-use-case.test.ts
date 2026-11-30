@@ -1,8 +1,11 @@
-import crypto from "node:crypto";
-
-import { JoinGameUseCase } from "./join-game-use-case";
-import { CreateGameUseCase } from "./create-game-use-case";
 import { ERROR_MESSAGES } from "@websocket-chess/shared";
+
+import { CreateGameUseCase } from "./create-game-use-case";
+import { JoinGameUseCase } from "./join-game-use-case";
+import { LeaveGameUseCase } from "./leave-game-use-case";
+
+import { User } from "@modules/auth/domain/entities/user.entity";
+import { Password } from "@modules/auth/domain/objects/password.object";
 
 import { InMemoryGameRepository } from "@modules/game/repositories/in-memory-game-repository";
 import { InMemoryGameRoomRepository } from "@modules/game-room/repositories/in-memory-game-room-repository";
@@ -13,116 +16,133 @@ import { CreateGameRoomService } from "@modules/game-room/services/create-game-r
 import { FindGameRoomService } from "@modules/game-room/services/find-game-room-service";
 import { UpdateGameRoomService } from "@modules/game-room/services/update-game-room-service";
 import { CreatePlayerService } from "@modules/player/services/create-player-service";
-import { ValidatePlayerAlreadyInRoomService } from "@modules/game-room/services/validate-player-already-in-room";
+import { DeletePlayerService } from "@modules/player/services/delete-player-service";
 
-const gameRepository = new InMemoryGameRepository();
 const gameRoomRepository = new InMemoryGameRoomRepository();
 const playerRepository = new InMemoryPlayerRepository();
 
 const findGameRoomService = new FindGameRoomService(gameRoomRepository);
 const updateGameRoomService = new UpdateGameRoomService(gameRoomRepository);
-const createPlayerService = new CreatePlayerService(playerRepository);
-
-const createGameService = new CreateGameService(gameRepository);
-const createGameRoomService = new CreateGameRoomService(gameRoomRepository);
-
-const validatePlayerAlreadyInRoomService =
-  new ValidatePlayerAlreadyInRoomService(gameRoomRepository);
 
 const createGameUseCase = new CreateGameUseCase(
-  createGameRoomService,
-  createGameService,
+  new CreateGameRoomService(gameRoomRepository),
+  new CreateGameService(new InMemoryGameRepository()),
 );
 
 const joinGameUseCase = new JoinGameUseCase(
   findGameRoomService,
   updateGameRoomService,
-  createPlayerService,
-  validatePlayerAlreadyInRoomService,
+  new CreatePlayerService(playerRepository),
 );
 
+const leaveGameUseCase = new LeaveGameUseCase(
+  findGameRoomService,
+  updateGameRoomService,
+  new DeletePlayerService(playerRepository),
+);
+
+const createUser = (id: string) =>
+  new User(id, `user-${id}`, new Password("hash"));
+
+const createSocketClient = (user: User) => ({
+  clientId: "1",
+  token: "token",
+  user,
+  emit: jest.fn(),
+  emitToRoom: jest.fn(),
+  joinRoom: jest.fn(),
+  leaveRoom: jest.fn(),
+  sendToClient: jest.fn(),
+  send: jest.fn(),
+  receive: jest.fn(),
+  disconnect: jest.fn(),
+});
+
 describe("JoinGameUseCase", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+  const white = createUser("1");
+  const black = createUser("2");
+  let gameRoomId: string;
+
+  const leave = (user: User) =>
+    leaveGameUseCase.execute({
+      gameRoomId,
+      userId: user.id,
+      socketClient: createSocketClient(user),
+    });
+
+  beforeEach(async () => {
+    const gameRoom = await createGameUseCase.execute();
+
+    gameRoomId = gameRoom.id;
   });
 
   it("Should add white player to a game", async () => {
-    await createGameUseCase.execute();
+    const gameRoom = await joinGameUseCase.execute({ gameRoomId, user: white });
 
-    jest.spyOn(crypto, "randomUUID").mockReturnValue("1" as any);
-
-    const whitePlayerJoinedGame = await joinGameUseCase.execute({
-      gameRoomId: "1",
-      playerNickname: "test",
-      playerId: "1",
-    });
-
-    expect(whitePlayerJoinedGame.id).toEqual("1");
-    expect(whitePlayerJoinedGame.gameId).toEqual("1");
-    expect(whitePlayerJoinedGame.whitePlayerId).toEqual("1");
-    expect(whitePlayerJoinedGame.blackPlayerId).toBeNull();
-    expect(whitePlayerJoinedGame.isFull).toBeFalsy();
-    expect(whitePlayerJoinedGame.status).toEqual("WAITING_OPPONENT");
+    expect(gameRoom.whitePlayer?.userId).toEqual(white.id);
+    expect(gameRoom.whitePlayer?.nickname).toEqual(white.nickname);
+    expect(gameRoom.blackPlayer).toBeNull();
+    expect(gameRoom.isFull).toBeFalsy();
+    expect(gameRoom.status).toEqual("WAITING_OPPONENT");
   });
 
   it("Should add black player to a game", async () => {
-    await createGameUseCase.execute();
+    await joinGameUseCase.execute({ gameRoomId, user: white });
 
-    jest.spyOn(crypto, "randomUUID").mockReturnValue("1" as any);
+    const gameRoom = await joinGameUseCase.execute({ gameRoomId, user: black });
 
-    // White Player Joined
-    await joinGameUseCase.execute({
-      gameRoomId: "1",
-      playerNickname: "test",
-      playerId: "1",
-    });
-
-    jest.spyOn(crypto, "randomUUID").mockReturnValue("2" as any);
-
-    // Black Player Joined
-    const blackPlayerJoinedGame = await joinGameUseCase.execute({
-      gameRoomId: "1",
-      playerNickname: "test-2",
-      playerId: "2",
-    });
-
-    expect(blackPlayerJoinedGame.id).toEqual("1");
-    expect(blackPlayerJoinedGame.gameId).toEqual("1");
-    expect(blackPlayerJoinedGame.whitePlayerId).toEqual("1");
-    expect(blackPlayerJoinedGame.blackPlayerId).toEqual("2");
-    expect(blackPlayerJoinedGame.isFull).toBeTruthy();
-    expect(blackPlayerJoinedGame.status).toEqual("WAITING_GAME_START");
+    expect(gameRoom.whitePlayer?.userId).toEqual(white.id);
+    expect(gameRoom.blackPlayer?.userId).toEqual(black.id);
+    expect(gameRoom.isFull).toBeTruthy();
+    expect(gameRoom.status).toEqual("WAITING_GAME_START");
   });
 
   it("Should throw an error if the game room is full", async () => {
-    await createGameUseCase.execute();
-
-    jest.spyOn(crypto, "randomUUID").mockReturnValue("1" as any);
-
-    // White Player Joined
-    await joinGameUseCase.execute({
-      gameRoomId: "1",
-      playerNickname: "test",
-      playerId: "1",
-    });
-
-    jest.spyOn(crypto, "randomUUID").mockReturnValue("2" as any);
-
-    // Black Player Joined
-    await joinGameUseCase.execute({
-      gameRoomId: "1",
-      playerNickname: "test-2",
-      playerId: "2",
-    });
-
-    jest.spyOn(crypto, "randomUUID").mockReturnValue("3" as any);
+    await joinGameUseCase.execute({ gameRoomId, user: white });
+    await joinGameUseCase.execute({ gameRoomId, user: black });
 
     await expect(
-      joinGameUseCase.execute({
-        gameRoomId: "1",
-        playerNickname: "test-3",
-        playerId: "3",
-      }),
+      joinGameUseCase.execute({ gameRoomId, user: createUser("3") }),
     ).rejects.toThrow(ERROR_MESSAGES.GAME_ROOM_FULL);
+  });
+
+  it("Should throw an error if the user is already a player", async () => {
+    await joinGameUseCase.execute({ gameRoomId, user: white });
+
+    await expect(
+      joinGameUseCase.execute({ gameRoomId, user: white }),
+    ).rejects.toThrow("User is already a player of this gameroom");
+  });
+
+  it("Should delete the player when the user leaves", async () => {
+    const { whitePlayer } = await joinGameUseCase.execute({
+      gameRoomId,
+      user: white,
+    });
+
+    const gameRoom = await leave(white);
+
+    expect(await playerRepository.find(whitePlayer!.id)).toBeNull();
+    expect(gameRoom.whitePlayer).toBeNull();
+    expect(gameRoom.status).toEqual("CREATED");
+  });
+
+  it("Should finish a started game when a player leaves", async () => {
+    await joinGameUseCase.execute({ gameRoomId, user: white });
+
+    const gameRoom = await joinGameUseCase.execute({ gameRoomId, user: black });
+
+    gameRoom.startGame();
+
+    expect((await leave(black)).status).toEqual("FINISHED");
+    await expect(
+      joinGameUseCase.execute({ gameRoomId, user: createUser("3") }),
+    ).rejects.toThrow("Game room is finished");
+  });
+
+  it("Should throw an error if a user that is not a player leaves", async () => {
+    await expect(leave(white)).rejects.toThrow(
+      "User is not a player of this gameroom",
+    );
   });
 });

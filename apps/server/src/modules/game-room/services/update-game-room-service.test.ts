@@ -1,3 +1,6 @@
+import { Color } from "@modules/game/domain/objects/color.object";
+import { Player } from "@modules/player/domain/entities/player.entity";
+
 import { CreateGameRoomService } from "./create-game-room-service";
 import { UpdateGameRoomService } from "./update-game-room-service";
 
@@ -5,28 +8,31 @@ import { InMemoryGameRoomRepository } from "../repositories/in-memory-game-room-
 import { GameRoom } from "../domain/entities/game-room.entity";
 
 describe("UpdateGameRoomService", () => {
-  it("Should find a player", async () => {
+  it("Should update a game room", async () => {
     const gameRoomRepository = new InMemoryGameRoomRepository();
 
     const createGameRoomService = new CreateGameRoomService(gameRoomRepository);
     const updateGameRoomService = new UpdateGameRoomService(gameRoomRepository);
 
-    const gameRoom = await createGameRoomService.execute({
-      id: "1",
+    const gameRoom = await createGameRoomService.execute({ gameId: "2" });
+
+    gameRoom.addPlayer(
+      new Player("1", "u1", gameRoom.id, "a", new Color("WHITE")),
+    );
+    gameRoom.addPlayer(
+      new Player("2", "u2", gameRoom.id, "b", new Color("BLACK")),
+    );
+
+    const updatedGameRoom = await updateGameRoomService.execute({ gameRoom });
+
+    expect(updatedGameRoom.toJSON()).toEqual({
+      id: gameRoom.id,
       gameId: "2",
+      whitePlayerId: "1",
+      blackPlayerId: "2",
+      isFull: true,
+      status: "WAITING_GAME_START",
     });
-
-    gameRoom.addPlayer("2");
-    gameRoom.addPlayer("3");
-
-    const updatedGameRoom = await updateGameRoomService.execute({
-      gameRoom,
-    });
-
-    expect(updatedGameRoom.id).toEqual("1");
-    expect(updatedGameRoom.gameId).toEqual("2");
-    expect(updatedGameRoom.whitePlayerId).toEqual("2");
-    expect(updatedGameRoom.blackPlayerId).toEqual("3");
   });
 
   it("Should throw an error if the game room is not found", async () => {
@@ -36,7 +42,7 @@ describe("UpdateGameRoomService", () => {
     const gameRoom = new GameRoom("1", "2");
 
     await expect(updateGameRoomService.execute({ gameRoom })).rejects.toThrow(
-      "[UpdateGameRoomService]: Could not update GameRoom 1",
+      "GameRoom 1 not found",
     );
   });
 });

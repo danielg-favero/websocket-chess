@@ -6,6 +6,7 @@ import { createMessage, SERVER_EVENTS } from "@websocket-chess/shared";
 
 export interface IStartGameUseCasePayload {
   gameRoomId: string;
+  userId: string;
   socketClient: ISocketClient;
 }
 
@@ -16,12 +17,13 @@ export class StartGameUseCase {
   ) {}
 
   public async execute(payload: IStartGameUseCasePayload) {
-    const { gameRoomId, socketClient } = payload;
+    const { gameRoomId, userId, socketClient } = payload;
 
     const gameRoom = await this.findGameRoomService.execute({
       id: gameRoomId,
     });
 
+    gameRoom.getPlayer(userId);
     gameRoom.startGame();
 
     const updatedGameRoom = await this.updateGameRoomService.execute({

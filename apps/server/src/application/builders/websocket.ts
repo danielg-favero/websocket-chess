@@ -2,7 +2,9 @@ import { Server, ServerOptions } from "socket.io";
 import { Logger } from "@websocket-chess/shared";
 import http from "http";
 
-import { SocketMessageCallback } from "@transport/websocket/types";
+import { RequestHandler } from "express";
+
+import { SocketMessageCallback, SocketMiddleware } from "@transport/websocket/types";
 
 export class WebsocketServerBuilder {
   private readonly logger = new Logger(WebsocketServerBuilder.name);
@@ -11,6 +13,7 @@ export class WebsocketServerBuilder {
   private config!: Partial<ServerOptions>;
   private listeners: Array<{ event: string; callback: SocketMessageCallback }> =
     [];
+  private handshakeMiddlewares: RequestHandler[] = [];
 
   constructor(io: Server) {
     this.io = io;
@@ -24,6 +27,16 @@ export class WebsocketServerBuilder {
 
   public withConfig(options: Partial<ServerOptions>) {
     this.config = options;
+    return this;
+  }
+
+  public withHandshakeMiddleware(middleware: RequestHandler) {
+    this.handshakeMiddlewares.push(middleware);
+    return this;
+  }
+
+  public withMiddleware(middleware: SocketMiddleware) {
+    this.io.use(middleware);
     return this;
   }
 
@@ -61,6 +74,9 @@ export class WebsocketServerBuilder {
     }
 
     this.io.attach(this.httpServer, this.config);
+    this.handshakeMiddlewares.forEach((middleware) => {
+      this.io.engine.use(middleware);
+    });
     this.logger.log("Websocket Server built successfully");
     return this.io;
   }

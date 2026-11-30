@@ -14,5 +14,9 @@ export async function joinRoomMessage(
 ) {
   logger.log("WS JOIN ROOM");
 
-  await joinSocketRoomUseCase.execute({ ...message.payload, socketClient });
+  await joinSocketRoomUseCase.execute({
+    ...message.payload,
+    userId: socketClient.user.id,
+    socketClient,
+  });
 }

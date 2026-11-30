@@ -12,19 +12,18 @@ describe("FindGameRoomService", () => {
     const findGameRoomService = new FindGameRoomService(gameRoomRepository);
 
     const gameRoom = await createGameRoomService.execute({
-      id: "1",
       gameId: "1",
     });
 
     const foundGameRoom = await findGameRoomService.execute({
-      id: "1",
+      id: gameRoom.id,
     });
 
     expect(foundGameRoom.id).toEqual(gameRoom.id);
     expect(foundGameRoom.gameId).toEqual(gameRoom.gameId);
     expect(foundGameRoom.status).toEqual(gameRoom.status);
-    expect(foundGameRoom.whitePlayerId).toEqual(gameRoom.whitePlayerId);
-    expect(foundGameRoom.blackPlayerId).toEqual(gameRoom.blackPlayerId);
+    expect(foundGameRoom.whitePlayer).toEqual(gameRoom.whitePlayer);
+    expect(foundGameRoom.blackPlayer).toEqual(gameRoom.blackPlayer);
     expect(foundGameRoom.isFull).toEqual(gameRoom.isFull);
   });
 
@@ -36,6 +35,6 @@ describe("FindGameRoomService", () => {
       findGameRoomService.execute({
         id: "1",
       }),
-    ).rejects.toThrow("[FindGameRoomService]: Could not find GameRoom 1");
+    ).rejects.toThrow("GameRoom 1 not found");
   });
 });

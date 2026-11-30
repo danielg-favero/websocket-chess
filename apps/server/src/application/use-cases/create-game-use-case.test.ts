@@ -5,9 +5,6 @@ import { CreateGameUseCase } from "./create-game-use-case";
 import { CreateGameService } from "@modules/game/services/create-game-service";
 import { CreateGameRoomService } from "@modules/game-room/services/create-game-room-service";
 
-import crypto from "node:crypto";
-jest.spyOn(crypto, "randomUUID").mockReturnValue("1" as any);
-
 describe("CreateGameUseCase", () => {
   it("Should create a new game", async () => {
     const gameRoomRepository = new InMemoryGameRoomRepository();
@@ -21,9 +18,9 @@ describe("CreateGameUseCase", () => {
       createGameService,
     );
 
-    const game = await createGameUseCase.execute();
+    const gameRoom = await createGameUseCase.execute();
 
-    expect(game.id).toEqual("1");
-    expect(game.gameId).toEqual("1");
+    expect(await gameRepository.find(gameRoom.gameId)).not.toBeNull();
+    expect(gameRoom.status).toEqual("CREATED");
   });
 });

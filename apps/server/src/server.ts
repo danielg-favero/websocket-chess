@@ -16,6 +16,8 @@ import { gameRoutes } from "@transport/http/routes/game";
 import { verifyOrigin } from "@transport/http/middlewares/verify-origin";
 import { errorMiddleware } from "@transport/http/middlewares/error-middleware";
 import { handleSocketMessage } from "@transport/websocket/handlers/messages.handler";
+import { authenticateSocket } from "@transport/websocket/middlewares/authenticate-socket";
+import { verifySocketOrigin } from "@transport/websocket/middlewares/verify-socket-origin";
 import { SocketClient } from "@transport/websocket/client";
 
 const logger = new Logger("Server");
@@ -41,11 +43,15 @@ new WebsocketServerBuilder(new socketIo.Server())
   .withHttpServer(httpServer)
   .withConfig({
     path: "/sockets",
+    allowRequest: verifySocketOrigin,
     cors: {
-      origin: "*",
+      origin: env.WEB_ORIGIN,
       methods: ["GET", "POST"],
+      credentials: true,
     },
   })
+  .withHandshakeMiddleware(cookieParser())
+  .withMiddleware(authenticateSocket)
   .withListener("message", (socket, data) => {
     const socketClient = new SocketClient(socket);
     handleSocketMessage(socketClient, data);

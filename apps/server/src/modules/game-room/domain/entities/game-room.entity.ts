@@ -1,97 +1,137 @@
 import { TGameRoomStatus } from "@websocket-chess/shared";
 
+import { Color } from "@modules/game/domain/objects/color.object";
+import { Player } from "@modules/player/domain/entities/player.entity";
+
+import { GameRoomIsFinishedError } from "../errors/game-room-is-finished";
 import { GameRoomIsFullError } from "../errors/game-room-is-full";
+import { PlayerNotInGameRoomError } from "../errors/player-not-in-game-room";
 import { WhitePlayerNotFoundError } from "../errors/white-player-not-found";
 import { BlackPlayerNotFoundError } from "../errors/black-player-not-found";
-import { Color } from "@modules/game/domain/objects/color.object";
 
 export class GameRoom {
   readonly id: string;
   readonly gameId: string;
 
-  whitePlayerId: string | null;
-  blackPlayerId: string | null;
+  whitePlayer: Player | null;
+  blackPlayer: Player | null;
 
-  isFull: boolean;
   status: TGameRoomStatus;
 
-  constructor(id: string, gameId: string) {
+  constructor(
+    id: string,
+    gameId: string,
+    players: Player[] = [],
+    status: TGameRoomStatus = "CREATED",
+  ) {
     this.id = id;
     this.gameId = gameId;
 
-    this.whitePlayerId = null;
-    this.blackPlayerId = null;
+    this.whitePlayer = players.find((player) => player.isWhite()) ?? null;
+    this.blackPlayer = players.find((player) => player.isBlack()) ?? null;
 
-    this.status = "CREATED";
-    this.isFull = false;
+    this.status = status;
+    this.updateStatus();
   }
 
-  public addPlayer(playerId: string): void {
+  get isFull(): boolean {
+    return !!this.whitePlayer && !!this.blackPlayer;
+  }
+
+  public getAvailableColor(): Color {
+    if (this.status === "FINISHED") {
+      throw new GameRoomIsFinishedError();
+    }
+
     if (this.isFull) {
       throw new GameRoomIsFullError();
     }
 
-    if (!this.whitePlayerId) {
-      this.setWhitePlayer(playerId);
-      this.status = "WAITING_OPPONENT";
+    return new Color(this.whitePlayer ? "BLACK" : "WHITE");
+  }
+
+  public addPlayer(player: Player): void {
+    if (!player.color.equals(this.getAvailableColor())) {
+      throw new GameRoomIsFullError();
+    }
+
+    if (player.isWhite()) {
+      this.whitePlayer = player;
     } else {
-      this.setBlackPlayer(playerId);
-      this.status = "WAITING_GAME_START";
-    }
-  }
-
-  public getAvailableColor(): Color {
-    if (!this.whitePlayerId) {
-      return new Color("WHITE");
+      this.blackPlayer = player;
     }
 
-    return new Color("BLACK");
+    this.updateStatus();
   }
 
-  private setWhitePlayer(playerId: string): void {
-    if (this.whitePlayerId === playerId) return;
+  public removePlayer(player: Player): void {
+    if (player.isWhite()) {
+      this.whitePlayer = null;
+    } else {
+      this.blackPlayer = null;
+    }
 
-    this.whitePlayerId = playerId;
-    this.updateIsFull();
+    this.updateStatus();
   }
 
-  private setBlackPlayer(playerId: string): void {
-    if (this.blackPlayerId === playerId) return;
-
-    this.blackPlayerId = playerId;
-    this.updateIsFull();
+  public hasPlayer(userId: string): boolean {
+    return this.getPlayers().some((player) => player.belongsTo(userId));
   }
 
-  public getWhitePlayer(): string | null {
-    return this.whitePlayerId;
-  }
+  public getPlayer(userId: string): Player {
+    const player = this.getPlayers().find((player) => player.belongsTo(userId));
 
-  public getBlackPlayer(): string | null {
-    return this.blackPlayerId;
-  }
+    if (!player) {
+      throw new PlayerNotInGameRoomError();
+    }
 
-  private updateIsFull(): void {
-    this.isFull = !!this.whitePlayerId && !!this.blackPlayerId;
+    return player;
   }
 
   public startGame(): void {
-    if (!this.whitePlayerId) {
+    if (this.status === "FINISHED") {
+      throw new GameRoomIsFinishedError();
+    }
+
+    if (!this.whitePlayer) {
       throw new WhitePlayerNotFoundError();
     }
 
-    if (!this.blackPlayerId) {
+    if (!this.blackPlayer) {
       throw new BlackPlayerNotFoundError();
     }
 
     this.status = "STARTED";
   }
 
+  private getPlayers(): Player[] {
+    return [this.whitePlayer, this.blackPlayer].filter(
+      (player) => player !== null,
+    );
+  }
+
+  private updateStatus(): void {
+    if (this.status === "FINISHED") return;
+
+    if (this.status === "STARTED") {
+      this.status = this.isFull ? "STARTED" : "FINISHED";
+      return;
+    }
+
+    if (this.isFull) {
+      this.status = "WAITING_GAME_START";
+      return;
+    }
+
+    this.status = this.getPlayers().length ? "WAITING_OPPONENT" : "CREATED";
+  }
+
   public toJSON() {
     return {
       id: this.id,
       gameId: this.gameId,
-      whitePlayerId: this.whitePlayerId,
-      blackPlayerId: this.blackPlayerId,
+      whitePlayerId: this.whitePlayer ? this.whitePlayer.id : null,
+      blackPlayerId: this.blackPlayer ? this.blackPlayer.id : null,
       isFull: this.isFull,
       status: this.status,
     };

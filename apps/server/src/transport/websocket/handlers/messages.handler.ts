@@ -1,6 +1,9 @@
 import { ERROR_MESSAGES } from "@websocket-chess/shared";
 import { z } from "zod";
 
+import { authenticateUseCase } from "container";
+
+import { InvalidSessionError } from "@modules/auth/domain/errors/invalid-session";
 import { InvalidSocketMessageError } from "@shared/errors/invalid-socket-message";
 
 import { SocketClient } from "../client";
@@ -31,10 +34,16 @@ export async function handleSocketMessage(
   rawMessage: string,
 ) {
   try {
+    await authenticateUseCase.execute({ token: socket.token });
+
     const message = parseMessage(rawMessage);
 
     await handleGameMessage(socket, message);
   } catch (error) {
     handleSocketError(socket, error);
+
+    if (error instanceof InvalidSessionError) {
+      socket.disconnect();
+    }
   }
 }

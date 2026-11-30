@@ -1,9 +1,8 @@
 import { z } from "zod";
 
-import { TColorValue } from "@websocket-chess/shared";
-
 export const createPlayerSchema = z.object({
-  id: z.string().uuid(),
+  userId: z.uuid(),
+  gameRoomId: z.uuid(),
   nickname: z.string(),
   color: z.enum(["WHITE", "BLACK"]),
 });

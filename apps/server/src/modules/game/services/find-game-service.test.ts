@@ -11,7 +11,7 @@ describe("FindGameService", () => {
 
     const findGameService = new FindGameService(gameRepository);
 
-    const game = await createGameService.execute({ id: "1" });
+    const game = await createGameService.execute();
 
     const foundGame = await findGameService.execute({ id: game.id });
 
@@ -25,7 +25,7 @@ describe("FindGameService", () => {
     const findGameService = new FindGameService(gameRepository);
 
     await expect(findGameService.execute({ id: "1" })).rejects.toThrow(
-      "[FindGameService]: Could not find Game 1",
+      "Game 1 not found",
     );
   });
 });

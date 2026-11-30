@@ -14,5 +14,9 @@ export async function movePieceMessage(
 ) {
   logger.log("WS MOVE PIECE");
 
-  await movePieceUseCase.execute({ ...message.payload, socketClient });
+  await movePieceUseCase.execute({
+    ...message.payload,
+    userId: socketClient.user.id,
+    socketClient,
+  });
 }

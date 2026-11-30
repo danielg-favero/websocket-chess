@@ -6,7 +6,6 @@ import {
 
 import { IFindGameRoomService } from "@modules/game-room/services/find-game-room-service.types";
 import { IFindGameService } from "@modules/game/services/find-game-service.types";
-import { IValidatePlayerNotInRoomService } from "@modules/game-room/services/validate-player-not-in-room.types";
 import { Position } from "@modules/game/domain/objects/position.object";
 import { IUpdateGameService } from "@modules/game/services/update-game-service.types";
 
@@ -14,7 +13,7 @@ import { ISocketClient } from "@transport/websocket/types";
 
 export interface IMovePieceUseCasePayload {
   gameRoomId: string;
-  playerId: string;
+  userId: string;
   from: Coordinates;
   to: Coordinates;
   socketClient: ISocketClient;
@@ -25,25 +24,22 @@ export class MovePieceUseCase {
     private findGameRoomService: IFindGameRoomService,
     private findGameService: IFindGameService,
     private updateGameService: IUpdateGameService,
-    private validatePlayerNotInRoomService: IValidatePlayerNotInRoomService,
   ) {}
 
   public async execute(payload: IMovePieceUseCasePayload) {
-    const { gameRoomId, playerId, socketClient } = payload;
-
-    await this.validatePlayerNotInRoomService.execute({
-      gameRoomId,
-      playerId,
-    });
+    const { gameRoomId, userId, socketClient } = payload;
 
     const gameRoom = await this.findGameRoomService.execute({
       id: gameRoomId,
     });
 
+    const player = gameRoom.getPlayer(userId);
+
     const game = await this.findGameService.execute({
       id: gameRoom.gameId,
     });
 
+    game.validateTurn(player.color);
     game.move(
       new Position(payload.from.x, payload.from.y),
       new Position(payload.to.x, payload.to.y),

@@ -1,0 +1,24 @@
+enum Color {
+  WHITE
+  BLACK
+}
+
+enum GameStatus {
+  NOT_STARTED
+  PLAYING
+  CHECKMATE
+  RESIGNED
+  DRAW
+}
+
+model Game {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  board          Json
+  turn           Color
+  capturedPieces Json       @map("captured_pieces")
+  status         GameStatus
+  version        Int        @default(0)
+  gameRoom       GameRoom?
+
+  @@map("games")
+}

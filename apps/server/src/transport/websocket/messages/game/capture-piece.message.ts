@@ -14,5 +14,9 @@ export async function capturePieceMessage(
 ) {
   logger.log("WS CAPTURE PIECE");
 
-  await capturePieceUseCase.execute({ ...message.payload, socketClient });
+  await capturePieceUseCase.execute({
+    ...message.payload,
+    userId: socketClient.user.id,
+    socketClient,
+  });
 }

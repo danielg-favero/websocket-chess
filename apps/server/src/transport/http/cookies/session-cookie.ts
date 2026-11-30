@@ -17,7 +17,7 @@ export class SessionCookie {
     res.cookie(this.name, token, { ...this.options, expires: expiresAt });
   }
 
-  public get(req: Request): string | null {
+  public get(req: Pick<Request, "cookies">): string | null {
     const token: unknown = req.cookies[this.name];
 
     return typeof token === "string" ? token : null;

@@ -9,11 +9,7 @@ export const gameRoomPayloadSchema = z.object({
   gameRoomId: z.uuid(),
 });
 
-export const playerPayloadSchema = gameRoomPayloadSchema.extend({
-  playerId: z.string().min(1),
-});
-
-export const pieceActionPayloadSchema = playerPayloadSchema.extend({
+export const pieceActionPayloadSchema = gameRoomPayloadSchema.extend({
   from: coordinatesSchema,
   to: coordinatesSchema,
 });

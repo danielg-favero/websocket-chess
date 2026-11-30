@@ -14,5 +14,9 @@ export async function startGameMessage(
 ) {
   logger.log("WS START GAME");
 
-  await startGameUseCase.execute({ ...message.payload, socketClient });
+  await startGameUseCase.execute({
+    ...message.payload,
+    userId: socketClient.user.id,
+    socketClient,
+  });
 }

@@ -3,6 +3,7 @@ model User {
   nickname String    @unique
   password String
   sessions Session[]
+  players  Player[]
 
   @@map("users")
 }

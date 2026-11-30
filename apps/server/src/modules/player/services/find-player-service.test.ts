@@ -11,7 +11,8 @@ describe("FindPlayerService", () => {
     const findPlayerService = new FindPlayerService(playerRepository);
 
     const player = await createPlayerService.execute({
-      id: "1",
+      userId: "1",
+      gameRoomId: "1",
       nickname: "test",
       color: "WHITE",
     });
@@ -29,7 +30,7 @@ describe("FindPlayerService", () => {
     const findPlayerService = new FindPlayerService(playerRepository);
 
     await expect(findPlayerService.execute({ id: "1" })).rejects.toThrow(
-      "[FindPlayerService]: Could not find Player 1",
+      "Player 1 not found",
     );
   });
 });

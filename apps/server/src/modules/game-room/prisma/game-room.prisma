@@ -1,0 +1,17 @@
+enum GameRoomStatus {
+  CREATED
+  WAITING_OPPONENT
+  WAITING_GAME_START
+  STARTED
+  FINISHED
+}
+
+model GameRoom {
+  id      String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  gameId  String         @unique @map("game_id") @db.Uuid
+  status  GameRoomStatus @default(CREATED)
+  game    Game           @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  players Player[]
+
+  @@map("game_rooms")
+}

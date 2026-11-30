@@ -14,20 +14,46 @@ import { Piece } from "../objects/piece.object";
 import { Position } from "../objects/position.object";
 import { DefaultBoard } from "../objects/boards/default.object";
 
+export interface IGameState {
+  board: Board;
+  turn: Color;
+  capturedPieces: Record<TColorValue, Piece[]>;
+  status: TGameStatus;
+  version: number;
+}
+
 export class Game {
   readonly id: string;
+  readonly version: number;
 
   board: Board;
   turn: Color;
   capturedPieces: Record<TColorValue, Piece[]>;
   status: TGameStatus;
 
-  constructor(id: string) {
+  constructor(id: string, state: IGameState) {
     this.id = id;
-    this.board = new DefaultBoard();
-    this.turn = new Color("WHITE");
-    this.capturedPieces = { WHITE: [], BLACK: [] };
-    this.status = "NOT_STARTED";
+    this.board = state.board;
+    this.turn = state.turn;
+    this.capturedPieces = state.capturedPieces;
+    this.status = state.status;
+    this.version = state.version;
+  }
+
+  static createInitialState(): IGameState {
+    return {
+      board: new DefaultBoard(),
+      turn: new Color("WHITE"),
+      capturedPieces: { WHITE: [], BLACK: [] },
+      status: "NOT_STARTED",
+      version: 0,
+    };
+  }
+
+  validateTurn(color: Color): void {
+    if (!this.turn.equals(color)) {
+      throw new InvalidTurnError();
+    }
   }
 
   validateMovement(

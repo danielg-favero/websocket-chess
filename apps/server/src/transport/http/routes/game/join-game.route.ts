@@ -17,9 +17,12 @@ joinGameRoute.patch(
   async (_req, res) => {
     logger.log("HTTP PATCH /game/:gameRoomId/join");
 
-    const { params, body } = res.locals.input as JoinGameInput;
+    const { params } = res.locals.input as JoinGameInput;
 
-    const gameRoom = await joinGameUseCase.execute({ ...params, ...body });
+    const gameRoom = await joinGameUseCase.execute({
+      ...params,
+      user: res.locals.user,
+    });
 
     res.status(201).json(gameRoom);
   },
