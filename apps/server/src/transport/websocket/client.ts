@@ -24,6 +24,12 @@ export class SocketClient implements ISocketClient {
   }
 
   joinRoom(roomId: string) {
+    this.socket.rooms.forEach((room) => {
+      if (room !== this.socket.id && room !== roomId) {
+        this.socket.leave(room);
+      }
+    });
+
     this.socket.join(roomId);
   }
 

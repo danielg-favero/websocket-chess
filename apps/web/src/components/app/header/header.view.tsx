@@ -20,6 +20,8 @@ export default function HeaderView({
 }: IUseHeaderModel) {
   if (!user) return null;
 
+  const shortId = user.id.split("-").pop();
+
   return (
     <header className="sticky top-0 z-50 flex h-12 w-full shrink-0 items-center justify-between gap-4 border-b bg-background px-4">
       <Link to="/" className="truncate text-sm font-medium">
@@ -34,11 +36,8 @@ export default function HeaderView({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-w-[calc(100vw-1rem)]">
-          <DropdownMenuLabel>
-            <p className="truncate font-medium text-foreground">
-              {user.nickname}
-            </p>
-            <p className="break-all">ID: {user.id}</p>
+          <DropdownMenuLabel className="break-all text-foreground">
+            {user.nickname} (#{shortId})
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem

@@ -84,6 +84,10 @@ export const useGamePageModel = ({
 
     return () => {
       socketClient.off("message", handleMessage);
+
+      gameStore.clearGame();
+      gameRoomStore.clearGameRoom();
+      currentPlayerStore.setPlayer(null);
     };
   }, []);
 

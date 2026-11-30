@@ -8,12 +8,15 @@ import {
   CardTitle,
 } from "@components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@components/ui/tabs";
-import { FieldGroup } from "@components/ui/field";
+import { FieldGroup, FieldSeparator } from "@components/ui/field";
 
+import GameList from "./components/game-list";
 import type { IUseLobbyPageModel } from "./lobby-page.model";
 
 export default function LobbyPageView(methods: IUseLobbyPageModel) {
   const {
+    activeTab,
+    setActiveTab,
     isCreatingGame,
     isJoiningGame,
     createGame,
@@ -23,7 +26,7 @@ export default function LobbyPageView(methods: IUseLobbyPageModel) {
 
   return (
     <div className="flex w-full flex-1 items-center justify-center p-4">
-      <Card className="w-full max-w-100">
+      <Card className="w-full max-w-120">
         <CardHeader>
           <CardTitle>Chess with Websocket</CardTitle>
           <CardDescription>
@@ -32,12 +35,16 @@ export default function LobbyPageView(methods: IUseLobbyPageModel) {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center justify-center gap-2">
-          <Tabs defaultValue="account" className="w-full">
+          <Tabs
+            value={activeTab}
+            onValueChange={setActiveTab}
+            className="w-full"
+          >
             <TabsList className="w-full">
-              <TabsTrigger value="account">Create new game</TabsTrigger>
-              <TabsTrigger value="password">Join game</TabsTrigger>
+              <TabsTrigger value="create-game">Create new game</TabsTrigger>
+              <TabsTrigger value="join-game">Join game</TabsTrigger>
             </TabsList>
-            <TabsContent value="account" className="mt-2">
+            <TabsContent value="create-game" className="mt-2">
               <Button
                 variant="default"
                 size="lg"
@@ -49,7 +56,11 @@ export default function LobbyPageView(methods: IUseLobbyPageModel) {
                 Create new game
               </Button>
             </TabsContent>
-            <TabsContent value="password" className="mt-2">
+            <TabsContent value="join-game" className="mt-2">
+              <GameList {...methods} />
+              <FieldSeparator className="my-2 *:data-[slot=field-separator-content]:bg-card">
+                or
+              </FieldSeparator>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();

@@ -36,6 +36,9 @@ const queryClient = new QueryClient({
         toast.error(error.message);
       },
     },
+    queries: {
+      refetchOnWindowFocus: false,
+    },
   },
 });
 

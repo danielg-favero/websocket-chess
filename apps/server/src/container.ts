@@ -10,6 +10,7 @@ import { FindGameUseCase } from "@application/use-cases/find-game-use-case";
 import { JoinSocketRoomUseCase } from "@application/use-cases/join-socket-room-use-case";
 import { MovePieceUseCase } from "@application/use-cases/move-piece-use-case";
 import { CapturePieceUseCase } from "@application/use-cases/capture-piece-use-case";
+import { ListGamesUseCase } from "@application/use-cases/list-games-use-case";
 import { FindPlayersByGameRoomIdUseCase } from "@application/use-cases/find-players-by-game-room-id-use-case";
 import { CreateUserUseCase } from "@application/use-cases/create-user-use-case";
 import { LoginUseCase } from "@application/use-cases/login-use-case";
@@ -22,6 +23,7 @@ import { PlayerRepository } from "@modules/player/repositories/player-repository
 import { CreateGameRoomService } from "@modules/game-room/services/create-game-room-service";
 import { CreateGameService } from "@modules/game/services/create-game-service";
 import { FindGameRoomService } from "@modules/game-room/services/find-game-room-service";
+import { ListGameRoomsService } from "@modules/game-room/services/list-game-rooms-service";
 import { UpdateGameRoomService } from "@modules/game-room/services/update-game-room-service";
 import { CreatePlayerService } from "@modules/player/services/create-player-service";
 import { FindGameService } from "@modules/game/services/find-game-service";
@@ -53,6 +55,9 @@ export const createGameRoomService = new CreateGameRoomService(
 );
 export const createGameService = new CreateGameService(gameRepository);
 export const findGameRoomService = new FindGameRoomService(gameRoomRepository);
+export const listGameRoomsService = new ListGameRoomsService(
+  gameRoomRepository,
+);
 export const updateGameRoomService = new UpdateGameRoomService(
   gameRoomRepository,
 );
@@ -92,6 +97,8 @@ export const startGameUseCase = new StartGameUseCase(
   findGameRoomService,
   updateGameRoomService,
 );
+
+export const listGamesUseCase = new ListGamesUseCase(listGameRoomsService);
 
 export const findGameUseCase = new FindGameUseCase(findGameRoomService);
 
