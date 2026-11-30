@@ -1,6 +1,6 @@
 import { ICreateGameRoomService } from "./create-game-room-service.types";
 
-import { IGameRoomRepository } from "../repositories/types";
+import { IGameRoomRepository } from "../repositories/game-room-repository.types";
 import { GameRoom } from "../domain/entities/game-room.entity";
 import { ICreateGameRoomDTO } from "../dtos/create-game-room.dto";
 

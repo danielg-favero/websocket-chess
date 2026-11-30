@@ -2,7 +2,7 @@ import { NotFoundError } from "@shared/errors/not-found-error";
 
 import { IFindUserService } from "./find-user-service.types";
 
-import { IUserRepository } from "../repositories/types";
+import { IUserRepository } from "../repositories/user-repository.types";
 import { IFindUserDTO } from "../dtos/find-user.dto";
 
 export class FindUserService implements IFindUserService {

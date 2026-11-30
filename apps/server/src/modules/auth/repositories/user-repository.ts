@@ -1,6 +1,6 @@
 import { PrismaClient } from "../../../generated/prisma/client";
 
-import { CreateUserData, IUserRepository } from "./types";
+import { CreateUserData, IUserRepository } from "./user-repository.types";
 import { User } from "../domain/entities/user.entity";
 import { Password } from "../domain/objects/password.object";
 

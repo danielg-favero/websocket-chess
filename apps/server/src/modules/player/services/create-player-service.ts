@@ -1,6 +1,6 @@
 import { Color } from "@modules/game/domain/objects/color.object";
 
-import { IPlayerRepository } from "../repositories/types";
+import { IPlayerRepository } from "../repositories/player-repository.types";
 import { Player } from "../domain/entities/player.entity";
 import { ICreatePlayerService } from "./create-player-service.types";
 import { ICreatePlayerDTO } from "../dtos/create-player.dto";

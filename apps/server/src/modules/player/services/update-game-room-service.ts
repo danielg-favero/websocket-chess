@@ -1,7 +1,7 @@
 import { NotFoundError } from "@shared/errors/not-found-error";
 
 import { IUpdatePlayerService } from "./update-player-service.types";
-import { IPlayerRepository } from "../repositories/types";
+import { IPlayerRepository } from "../repositories/player-repository.types";
 import { IUpdatePlayerDTO } from "../dtos/update-player.dto";
 
 export class UpdatePlayerService implements IUpdatePlayerService {

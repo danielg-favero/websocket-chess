@@ -1,6 +1,6 @@
 import { PrismaClient } from "../../../generated/prisma/client";
 
-import { CreateSessionData, ISessionRepository } from "./types";
+import { CreateSessionData, ISessionRepository } from "./session-repository.types";
 import { Session } from "../domain/entities/session.entity";
 
 export class SessionRepository implements ISessionRepository {

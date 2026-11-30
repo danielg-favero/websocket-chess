@@ -1,6 +1,6 @@
 import { ICreateUserService } from "./create-user-service.types";
 
-import { IUserRepository } from "../repositories/types";
+import { IUserRepository } from "../repositories/user-repository.types";
 import { Password } from "../domain/objects/password.object";
 import { NicknameAlreadyExistsError } from "../domain/errors/nickname-already-exists";
 import { ICreateUserDTO } from "../dtos/create-user.dto";

@@ -2,7 +2,7 @@ import { NotFoundError } from "@shared/errors/not-found-error";
 
 import { IFindGameService } from "./find-game-service.types";
 
-import { IGameRepository } from "../repositories/types";
+import { IGameRepository } from "../repositories/game-repository.types";
 import { IFindGameDTO } from "../dtos/find-game.dto";
 
 export class FindGameService implements IFindGameService {

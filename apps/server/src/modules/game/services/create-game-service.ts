@@ -1,6 +1,6 @@
 import { ICreateGameService } from "./create-game-service.types";
 
-import { IGameRepository } from "../repositories/types";
+import { IGameRepository } from "../repositories/game-repository.types";
 import { Game } from "../domain/entities/game.entity";
 import { ICreateGameDTO } from "../dtos/create-game.dto";
 

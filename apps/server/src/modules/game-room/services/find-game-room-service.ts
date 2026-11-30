@@ -2,7 +2,7 @@ import { NotFoundError } from "@shared/errors/not-found-error";
 
 import { IFindGameRoomService } from "./find-game-room-service.types";
 
-import { IGameRoomRepository } from "../repositories/types";
+import { IGameRoomRepository } from "../repositories/game-room-repository.types";
 import { IFindGameRoomDTO } from "../dtos/find-game-room.dto";
 
 export class FindGameRoomService implements IFindGameRoomService {

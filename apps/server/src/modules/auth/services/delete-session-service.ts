@@ -1,6 +1,6 @@
 import { IDeleteSessionService } from "./delete-session-service.types";
 
-import { ISessionRepository } from "../repositories/types";
+import { ISessionRepository } from "../repositories/session-repository.types";
 import { IDeleteSessionDTO } from "../dtos/delete-session.dto";
 
 export class DeleteSessionService implements IDeleteSessionService {

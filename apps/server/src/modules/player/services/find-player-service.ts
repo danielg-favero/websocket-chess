@@ -2,7 +2,7 @@ import { NotFoundError } from "@shared/errors/not-found-error";
 
 import { IFindPlayerService } from "./find-player-service.types";
 
-import { IPlayerRepository } from "../repositories/types";
+import { IPlayerRepository } from "../repositories/player-repository.types";
 import { IFindPlayerDTO } from "../dtos/find-player.dto";
 
 export class FindPlayerService implements IFindPlayerService {

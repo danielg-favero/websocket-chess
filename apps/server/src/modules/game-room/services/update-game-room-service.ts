@@ -1,7 +1,7 @@
 import { NotFoundError } from "@shared/errors/not-found-error";
 
 import { IUpdateGameRoomService } from "./update-game-room-service.types";
-import { IGameRoomRepository } from "../repositories/types";
+import { IGameRoomRepository } from "../repositories/game-room-repository.types";
 import { IUpdateGameRoomDTO } from "../dtos/update-game-room.dto";
 
 export class UpdateGameRoomService implements IUpdateGameRoomService {

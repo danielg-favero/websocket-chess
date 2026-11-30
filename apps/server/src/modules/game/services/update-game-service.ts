@@ -1,6 +1,6 @@
 import { NotFoundError } from "@shared/errors/not-found-error";
 
-import { IGameRepository } from "../repositories/types";
+import { IGameRepository } from "../repositories/game-repository.types";
 import { IUpdateGameDTO } from "../dtos/update-game.dto";
 import { IUpdateGameService } from "./update-game-service.types";
 

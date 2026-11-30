@@ -1,6 +1,6 @@
 import { IValidateSessionService } from "./validate-session-service.types";
 
-import { ISessionRepository } from "../repositories/types";
+import { ISessionRepository } from "../repositories/session-repository.types";
 import { InvalidSessionError } from "../domain/errors/invalid-session";
 import { IValidateSessionDTO } from "../dtos/validate-session.dto";
 

@@ -2,7 +2,7 @@ import { NotFoundError } from "@shared/errors/not-found-error";
 
 import { IValidatePlayerNotInRoomService } from "./validate-player-not-in-room.types";
 
-import { IGameRoomRepository } from "../repositories/types";
+import { IGameRoomRepository } from "../repositories/game-room-repository.types";
 import { IValidatePlayerNotInRoomDTO } from "../dtos/valida-player-not-in-room.dto";
 import { PlayerNotInGameRoomError } from "../domain/errors/player-not-in-game-room";
 

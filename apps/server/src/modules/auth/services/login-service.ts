@@ -1,6 +1,6 @@
 import { ILoginService } from "./login-service.types";
 
-import { IUserRepository } from "../repositories/types";
+import { IUserRepository } from "../repositories/user-repository.types";
 import { InvalidCredentialsError } from "../domain/errors/invalid-credentials";
 import { ILoginDTO } from "../dtos/login.dto";
 

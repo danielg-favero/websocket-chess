@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from "uuid";
 
 import { BaseInMemoryRepository } from "@shared/fakes/base-in-memory-repository";
 
-import { CreateUserData, IUserRepository } from "./types";
+import { CreateUserData, IUserRepository } from "./user-repository.types";
 import { User } from "../domain/entities/user.entity";
 
 export class InMemoryUserRepository

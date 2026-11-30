@@ -1,6 +1,6 @@
 import { ICreateSessionService } from "./create-session-service.types";
 
-import { ISessionRepository } from "../repositories/types";
+import { ISessionRepository } from "../repositories/session-repository.types";
 import { ICreateSessionDTO } from "../dtos/create-session.dto";
 
 const SESSION_DURATION_IN_MS = 7 * 24 * 60 * 60 * 1000;
