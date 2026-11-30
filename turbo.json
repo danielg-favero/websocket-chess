@@ -11,11 +11,23 @@
     "dev": {
       "persistent": true,
       "cache": false,
-      "passThroughEnv": ["PORT", "DATABASE_URL"]
+      "passThroughEnv": [
+        "NODE_ENV",
+        "PORT",
+        "DATABASE_URL",
+        "JWT_SECRET",
+        "WEB_ORIGIN"
+      ]
     },
     "start": {
       "dependsOn": ["build"],
-      "passThroughEnv": ["PORT", "DATABASE_URL"]
+      "passThroughEnv": [
+        "NODE_ENV",
+        "PORT",
+        "DATABASE_URL",
+        "JWT_SECRET",
+        "WEB_ORIGIN"
+      ]
     },
     "test": {
       "dependsOn": ["^build"]

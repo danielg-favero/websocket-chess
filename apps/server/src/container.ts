@@ -1,3 +1,5 @@
+import { env } from "@config/env";
+
 import { prisma } from "@lib/prisma";
 
 import { CreateGameUseCase } from "@application/use-cases/create-game-use-case";
@@ -10,6 +12,8 @@ import { CapturePieceUseCase } from "@application/use-cases/capture-piece-use-ca
 import { FindPlayersByGameRoomIdUseCase } from "@application/use-cases/find-players-by-game-room-id-use-case";
 import { CreateUserUseCase } from "@application/use-cases/create-user-use-case";
 import { LoginUseCase } from "@application/use-cases/login-use-case";
+import { LogoutUseCase } from "@application/use-cases/logout-use-case";
+import { AuthenticateUseCase } from "@application/use-cases/authenticate-use-case";
 
 import { InMemoryGameRoomRepository } from "@modules/game-room/repositories/in-memory-game-room-repository";
 import { InMemoryGameRepository } from "@modules/game/repositories/in-memory-game-repository";
@@ -27,11 +31,22 @@ import { UpdateGameService } from "@modules/game/services/update-game-service";
 import { UserRepository } from "@modules/auth/repositories/user-repository";
 import { CreateUserService } from "@modules/auth/services/create-user-service";
 import { LoginService } from "@modules/auth/services/login-service";
+import { FindUserService } from "@modules/auth/services/find-user-service";
+import { TokenService } from "@modules/auth/services/token-service";
+import { SessionRepository } from "@modules/auth/repositories/session-repository";
+import { CreateSessionService } from "@modules/auth/services/create-session-service";
+import { ValidateSessionService } from "@modules/auth/services/validate-session-service";
+import { DeleteSessionService } from "@modules/auth/services/delete-session-service";
+
+import { SessionCookie } from "@transport/http/cookies/session-cookie";
+
+export const sessionCookie = new SessionCookie(env.NODE_ENV === "production");
 
 export const gameRoomRepository = new InMemoryGameRoomRepository();
 export const gameRepository = new InMemoryGameRepository();
 export const playerRepository = new InMemoryPlayerRepository();
 export const userRepository = new UserRepository(prisma);
+export const sessionRepository = new SessionRepository(prisma);
 
 export const createGameRoomService = new CreateGameRoomService(
   gameRoomRepository,
@@ -51,6 +66,13 @@ export const validatePlayerAlreadyInRoomService =
 export const updateGameService = new UpdateGameService(gameRepository);
 export const createUserService = new CreateUserService(userRepository);
 export const loginService = new LoginService(userRepository);
+export const findUserService = new FindUserService(userRepository);
+export const tokenService = new TokenService(env.JWT_SECRET);
+export const createSessionService = new CreateSessionService(sessionRepository);
+export const validateSessionService = new ValidateSessionService(
+  sessionRepository,
+);
+export const deleteSessionService = new DeleteSessionService(sessionRepository);
 
 export const createGameUseCase = new CreateGameUseCase(
   createGameRoomService,
@@ -97,4 +119,19 @@ export const findPlayersByGameRoomIdUseCase =
 
 export const createUserUseCase = new CreateUserUseCase(createUserService);
 
-export const loginUseCase = new LoginUseCase(loginService);
+export const loginUseCase = new LoginUseCase(
+  loginService,
+  createSessionService,
+  tokenService,
+);
+
+export const logoutUseCase = new LogoutUseCase(
+  tokenService,
+  deleteSessionService,
+);
+
+export const authenticateUseCase = new AuthenticateUseCase(
+  tokenService,
+  validateSessionService,
+  findUserService,
+);

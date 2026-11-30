@@ -15,6 +15,16 @@ export class UserRepository implements IUserRepository {
     return new User(user.id, user.nickname, new Password(user.password));
   }
 
+  async find(id: string): Promise<User | null> {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+
+    if (!user) {
+      return null;
+    }
+
+    return new User(user.id, user.nickname, new Password(user.password));
+  }
+
   async findByNickname(nickname: string): Promise<User | null> {
     const user = await this.prisma.user.findUnique({ where: { nickname } });
 

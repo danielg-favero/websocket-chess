@@ -1,4 +1,5 @@
 import { json } from "express";
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import socketIo from "socket.io";
 
@@ -12,6 +13,7 @@ import { WebsocketServerBuilder } from "@application/builders/websocket";
 
 import { authRoutes } from "@transport/http/routes/auth";
 import { gameRoutes } from "@transport/http/routes/game";
+import { verifyOrigin } from "@transport/http/middlewares/verify-origin";
 import { errorMiddleware } from "@transport/http/middlewares/error-middleware";
 import { handleSocketMessage } from "@transport/websocket/handlers/messages.handler";
 import { SocketClient } from "@transport/websocket/client";
@@ -20,7 +22,9 @@ const logger = new Logger("Server");
 
 const expressApp = new ExpressAppBuilder()
   .withMiddleware(json())
-  .withMiddleware(cors())
+  .withMiddleware(cors({ origin: env.WEB_ORIGIN, credentials: true }))
+  .withMiddleware(verifyOrigin)
+  .withMiddleware(cookieParser())
   .withMiddleware(authRoutes)
   .withMiddleware(gameRoutes)
   .withErrorMiddleware(errorMiddleware)
