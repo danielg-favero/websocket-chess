@@ -1,66 +1,39 @@
-import {
-  ERROR_MESSAGES,
-  CLIENT_EVENTS,
-  GenericEventTransaction,
-  logger,
-} from "@websocket-chess/shared";
+import { ERROR_MESSAGES } from "@websocket-chess/shared";
+import { z } from "zod";
 
-import {
-  capturePieceUseCase,
-  joinSocketRoomUseCase,
-  movePieceUseCase,
-  startGameUseCase,
-} from "../../../container";
-import { SocketClient } from "../client";
-import { handleSocketError } from "./error.handler";
 import { InvalidSocketMessageError } from "@shared/errors/invalid-socket-message";
 
-function isValidMessage(message: any): message is GenericEventTransaction<any> {
-  return "type" in message && "payload" in message;
+import { SocketClient } from "../client";
+import { handleGameMessage } from "../messages/game";
+import { messageSchema, SocketMessage } from "../messages/message.schema";
+import { handleSocketError } from "./error.handler";
+
+function parseJson(rawMessage: string): unknown {
+  try {
+    return JSON.parse(rawMessage);
+  } catch {
+    throw new InvalidSocketMessageError(ERROR_MESSAGES.INVALID_PAYLOAD_DATA);
+  }
+}
+
+function parseMessage(rawMessage: string): SocketMessage {
+  const result = messageSchema.safeParse(parseJson(rawMessage));
+
+  if (!result.success) {
+    throw new InvalidSocketMessageError(z.prettifyError(result.error));
+  }
+
+  return result.data;
 }
 
 export async function handleSocketMessage(
   socket: SocketClient,
   rawMessage: string,
 ) {
-  const message = JSON.parse(rawMessage);
-
   try {
-    if (!isValidMessage(message)) {
-      throw new InvalidSocketMessageError(ERROR_MESSAGES.INVALID_PAYLOAD_DATA);
-    }
+    const message = parseMessage(rawMessage);
 
-    if (message.type === CLIENT_EVENTS.JOIN_ROOM) {
-      logger.log("WS JOIN ROOM");
-      return await joinSocketRoomUseCase.execute({
-        ...(message.payload as any),
-        socketClient: socket,
-      });
-    }
-
-    if (message.type === CLIENT_EVENTS.START_GAME) {
-      logger.log("WS START GAME");
-      return await startGameUseCase.execute({
-        ...(message.payload as any),
-        socketClient: socket,
-      });
-    }
-
-    if (message.type === CLIENT_EVENTS.MOVE) {
-      logger.log("WS MOVE PIECE");
-      return await movePieceUseCase.execute({
-        ...(message.payload as any),
-        socketClient: socket,
-      });
-    }
-
-    if (message.type === CLIENT_EVENTS.CAPTURE) {
-      logger.log("WS CAPTURE PIECE");
-      return await capturePieceUseCase.execute({
-        ...(message.payload as any),
-        socketClient: socket,
-      });
-    }
+    await handleGameMessage(socket, message);
   } catch (error) {
     handleSocketError(socket, error);
   }

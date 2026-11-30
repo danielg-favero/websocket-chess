@@ -10,7 +10,7 @@ import { ExpressAppBuilder } from "@application/builders/express";
 import { HttpServerBuilder } from "@application/builders/http";
 import { WebsocketServerBuilder } from "@application/builders/websocket";
 
-import gameRoutes from "@transport/http/routes/game.routes";
+import { gameRoutes } from "@transport/http/routes/game";
 import { errorMiddleware } from "@transport/http/middlewares/error-middleware";
 import { handleSocketMessage } from "@transport/websocket/handlers/messages.handler";
 import { SocketClient } from "@transport/websocket/client";
