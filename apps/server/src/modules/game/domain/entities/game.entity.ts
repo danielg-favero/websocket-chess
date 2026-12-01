@@ -91,9 +91,9 @@ export class Game {
   }
 
   public move(from: Position, to: Position): void {
-    const { currentPiece } = this.validateMovement(from, to);
+    const { currentPiece, targetPiece } = this.validateMovement(from, to);
 
-    if (!currentPiece.canMove(from, to, this.board)) {
+    if (targetPiece || !currentPiece.canMove(from, to, this.board)) {
       throw new InvalidMoveError();
     }
 

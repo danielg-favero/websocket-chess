@@ -1,3 +1,6 @@
+import { calculateDistance } from "@modules/game/domain/helpers/calculate-distance";
+import { Direction } from "@modules/game/value-objects/direction";
+
 import { Piece } from "../piece.object";
 import { Position } from "../position.object";
 import { Color } from "../color.object";
@@ -16,26 +19,30 @@ export class Pawn extends Piece {
     to: Position,
     board: Board,
   ): boolean {
+    if (!to.isInsideBoard()) return false;
+
+    const { dx, dy } = calculateDistance(from, to);
+
+    if (dx !== 1 || dy !== 1) return false;
+
     const direction = this.getMovementDirection(from, to);
 
-    if (direction.x !== 1 && direction.x !== -1) return false;
-    if (this.color.isWhite() && direction.y !== -1) return false;
-    if (this.color.isBlack() && direction.y !== 1) return false;
+    if (this.color.isWhite() && direction.y !== Direction.y.up) return false;
+    if (this.color.isBlack() && direction.y !== Direction.y.down) return false;
 
-    if (!this.isEnemy(board.getPieceAt(to))) return false;
-
-    return true;
+    return this.isEnemy(board.getPieceAt(to));
   }
 
   public canMove(from: Position, to: Position, board: Board): boolean {
-    if (!this.validateBaseMovement(from, to, board)) return false;
-
     const direction = this.getMovementDirection(from, to);
 
-    if (direction.x !== 0) return false;
+    if (direction.x !== Direction.x.idle) return false;
 
-    if (this.color.isWhite() && direction.y !== -1) return false;
-    if (this.color.isBlack() && direction.y !== 1) return false;
+    if (!this.validateBaseMovement(from, to, board)) return false;
+    if (board.getPieceAt(to)) return false;
+
+    if (this.color.isWhite() && direction.y !== Direction.y.up) return false;
+    if (this.color.isBlack() && direction.y !== Direction.y.down) return false;
 
     if (from.y === to.y - direction.y) {
       return true;

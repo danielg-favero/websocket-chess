@@ -39,25 +39,25 @@ export class DefaultBoard extends Board {
     this.placePieceAt(new Rook(new Color("WHITE")), new Position(0, 7));
 
     // BISHOPS
-    this.placePieceAt(new Bishop(new Color("BLACK")), new Position(6, 0));
-    this.placePieceAt(new Bishop(new Color("BLACK")), new Position(1, 0));
+    this.placePieceAt(new Bishop(new Color("BLACK")), new Position(5, 0));
+    this.placePieceAt(new Bishop(new Color("BLACK")), new Position(2, 0));
 
-    this.placePieceAt(new Bishop(new Color("WHITE")), new Position(6, 7));
-    this.placePieceAt(new Bishop(new Color("WHITE")), new Position(1, 7));
+    this.placePieceAt(new Bishop(new Color("WHITE")), new Position(5, 7));
+    this.placePieceAt(new Bishop(new Color("WHITE")), new Position(2, 7));
 
     // KNIGHTS
-    this.placePieceAt(new Knight(new Color("BLACK")), new Position(5, 0));
-    this.placePieceAt(new Knight(new Color("BLACK")), new Position(2, 0));
+    this.placePieceAt(new Knight(new Color("BLACK")), new Position(6, 0));
+    this.placePieceAt(new Knight(new Color("BLACK")), new Position(1, 0));
 
-    this.placePieceAt(new Knight(new Color("WHITE")), new Position(5, 7));
-    this.placePieceAt(new Knight(new Color("WHITE")), new Position(2, 7));
+    this.placePieceAt(new Knight(new Color("WHITE")), new Position(6, 7));
+    this.placePieceAt(new Knight(new Color("WHITE")), new Position(1, 7));
 
     // KINGS
-    this.placePieceAt(new King(new Color("BLACK")), new Position(3, 0));
-    this.placePieceAt(new King(new Color("WHITE")), new Position(3, 7));
+    this.placePieceAt(new King(new Color("BLACK")), new Position(4, 0));
+    this.placePieceAt(new King(new Color("WHITE")), new Position(4, 7));
 
     // QUEEN
-    this.placePieceAt(new Queen(new Color("BLACK")), new Position(4, 0));
-    this.placePieceAt(new Queen(new Color("WHITE")), new Position(4, 7));
+    this.placePieceAt(new Queen(new Color("BLACK")), new Position(3, 0));
+    this.placePieceAt(new Queen(new Color("WHITE")), new Position(3, 7));
   }
 }

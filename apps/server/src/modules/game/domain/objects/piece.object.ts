@@ -1,5 +1,7 @@
 import { Coordinates, TPieceStatus, TPieceType } from "@websocket-chess/shared";
 
+import { Direction } from "@modules/game/value-objects/direction";
+
 import { Color } from "./color.object";
 import { Position } from "./position.object";
 import { Board } from "./board.object";
@@ -30,10 +32,7 @@ export abstract class Piece {
     to: Position,
     board: Board,
   ): boolean {
-    const pathIsClear = this.isPathClear(from, to, board);
-    const pathIsInsideBoard = to.isInsideBoard();
-
-    return pathIsClear && pathIsInsideBoard;
+    return to.isInsideBoard() && this.isPathClear(from, to, board);
   }
 
   public isEnemy(other: Piece | null): boolean {
@@ -45,30 +44,40 @@ export abstract class Piece {
     const dx = from.x - to.x;
     const dy = from.y - to.y;
 
+    const { left, right, idle: idleX } = Direction.x;
+    const { up, down, idle: idleY } = Direction.y;
+
     return {
-      x: dx === 0 ? 0 : dx > 0 ? -1 : 1,
-      y: dy === 0 ? 0 : dy > 0 ? -1 : 1,
+      x: dx === 0 ? idleX : dx > 0 ? left : right,
+      y: dy === 0 ? idleY : dy > 0 ? up : down,
     };
   }
 
   private isPathClear(from: Position, to: Position, board: Board): boolean {
     const direction = this.getMovementDirection(from, to);
 
-    let x = from.x + direction.x;
-    let y = from.y + direction.y;
+    if (
+      direction.x === Direction.x.idle &&
+      direction.y === Direction.y.idle
+    ) {
+      return false;
+    }
 
-    while (x !== to.x || y !== to.y) {
-      const piece = board.getPieceAt(new Position(x, y));
+    let current = new Position(from.x + direction.x, from.y + direction.y);
 
-      if (piece) {
+    while (current.isInsideBoard()) {
+      if (current.x === to.x && current.y === to.y) {
+        return true;
+      }
+
+      if (board.getPieceAt(current)) {
         return false;
       }
 
-      x += direction.x;
-      y += direction.y;
+      current = new Position(current.x + direction.x, current.y + direction.y);
     }
 
-    return true;
+    return false;
   }
 
   public toJSON() {

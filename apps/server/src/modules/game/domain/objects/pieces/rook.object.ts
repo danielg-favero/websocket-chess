@@ -11,10 +11,10 @@ export class Rook extends Piece {
   }
 
   public canMove(from: Position, to: Position, board: Board): boolean {
-    if (!this.validateBaseMovement(from, to, board)) return false;
-
     const { dx, dy } = calculateDistance(from, to);
 
-    return (dx === 0 && dy >= 1) || (dx >= 1 && dy === 0);
+    const isValidShape = (dx === 0 && dy >= 1) || (dx >= 1 && dy === 0);
+
+    return isValidShape && this.validateBaseMovement(from, to, board);
   }
 }
