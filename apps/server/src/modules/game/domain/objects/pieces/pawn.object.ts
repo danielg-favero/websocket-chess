@@ -14,11 +14,7 @@ export class Pawn extends Piece {
     super(color, "PAWN");
   }
 
-  public override canCapture(
-    from: Position,
-    to: Position,
-    board: Board,
-  ): boolean {
+  public override canAttack(from: Position, to: Position): boolean {
     if (!to.isInsideBoard()) return false;
 
     const { dx, dy } = calculateDistance(from, to);
@@ -30,7 +26,7 @@ export class Pawn extends Piece {
     if (this.color.isWhite() && direction.y !== Direction.y.up) return false;
     if (this.color.isBlack() && direction.y !== Direction.y.down) return false;
 
-    return this.isEnemy(board.getPieceAt(to));
+    return true;
   }
 
   public canMove(from: Position, to: Position, board: Board): boolean {

@@ -154,6 +154,15 @@ describe("Piece", () => {
     });
   });
 
+  describe("canAttack", () => {
+    it.each([true, false])("Should match canMove when it is %s", (canMove) => {
+      const { piece, board } = setup();
+      jest.spyOn(piece, "canMove").mockReturnValue(canMove);
+
+      expect(piece.canAttack(FROM, new Position(3, 0), board)).toBe(canMove);
+    });
+  });
+
   describe("validateBaseMovement", () => {
     it("Should accept a square inside the board with a clear path", () => {
       const { piece, board } = setup();

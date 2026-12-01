@@ -62,6 +62,25 @@ describe("Pawn", () => {
     });
   });
 
+  describe("canAttack", () => {
+    it.each<[TColorValue, string[]]>([
+      ["WHITE", ["2,3", "4,3"]],
+      ["BLACK", ["2,5", "4,5"]],
+    ])(
+      "Should attack the diagonals in front of a %s pawn even if they are empty",
+      (color, expected) => {
+        const from = new Position(3, 4);
+        const { pawn } = setup(color, from);
+
+        const attacked = BOARD_POSITIONS.filter((to) =>
+          pawn.canAttack(from, to),
+        ).map(({ x, y }) => `${x},${y}`);
+
+        expect(attacked).toEqual(expected);
+      },
+    );
+  });
+
   describe("canCapture", () => {
     it.each<[TColorValue, TColorValue, string[]]>([
       ["WHITE", "BLACK", ["2,3", "4,3"]],

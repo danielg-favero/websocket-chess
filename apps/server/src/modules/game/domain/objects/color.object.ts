@@ -19,6 +19,10 @@ export class Color {
     return this.value === other.value;
   }
 
+  opposite(): Color {
+    return new Color(this.isWhite() ? "BLACK" : "WHITE");
+  }
+
   toJSON() {
     return {
       value: this.value,

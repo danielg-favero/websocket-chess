@@ -7,6 +7,7 @@ import { InvalidTurnError } from "../errors/invalid-turn";
 import { CannotCaptureOwnPieceError } from "../errors/cannot-capture-own-piece";
 import { InvalidMoveError } from "../errors/invalid-move";
 import { InvalidCaptureError } from "../errors/invalid-capture";
+import { KingInCheckError } from "../errors/king-in-check";
 import { GameAlreadyStartedError } from "../errors/game-already-started";
 import { GameNotStartedError } from "../errors/game-not-started";
 import { GameIsFinishedError } from "../errors/game-is-finished";
@@ -120,8 +121,12 @@ export class Game {
       throw new InvalidMoveError();
     }
 
+    if (this.leavesKingInCheck(from, to)) {
+      throw new KingInCheckError();
+    }
+
     this.board.movePieceTo(from, to);
-    this.switchTurn();
+    this.finishTurn();
   }
 
   public capture(from: Position, to: Position): void {
@@ -131,6 +136,10 @@ export class Game {
       throw new InvalidCaptureError();
     }
 
+    if (this.leavesKingInCheck(from, to)) {
+      throw new KingInCheckError();
+    }
+
     if (targetPiece) {
       targetPiece.setStatus("CAPTURED");
       const oppositePlayerColor = this.turn.isWhite() ? "BLACK" : "WHITE";
@@ -138,22 +147,61 @@ export class Game {
     }
 
     this.board.capturePieceAt(from, to);
-    this.switchTurn();
+    this.finishTurn();
+  }
+
+  public getLegalMoves(from: Position): Position[] {
+    if (!from.isInsideBoard()) return [];
+
+    const piece = this.board.getPieceAt(from);
+
+    if (!piece || !piece.color.equals(this.turn)) return [];
+
+    return this.board.getPositions().filter((to) => {
+      const canReach = this.board.getPieceAt(to)
+        ? piece.canCapture(from, to, this.board)
+        : piece.canMove(from, to, this.board);
+
+      return canReach && !this.leavesKingInCheck(from, to);
+    });
+  }
+
+  public isInCheck(): boolean {
+    return this.board.isInCheck(this.turn);
   }
 
   public isCheckmate(): boolean {
-    const whitePieceTypes = this.capturedPieces["WHITE"].map(
-      (piece) => piece.type,
-    );
-    const blackPieceTypes = this.capturedPieces["BLACK"].map(
-      (piece) => piece.type,
-    );
-
-    return whitePieceTypes.includes("KING") || blackPieceTypes.includes("KING");
+    return this.isInCheck() && !this.hasLegalMoves();
   }
 
-  private switchTurn(): void {
-    this.turn = this.turn.isWhite() ? new Color("BLACK") : new Color("WHITE");
+  public isStalemate(): boolean {
+    return !this.isInCheck() && !this.hasLegalMoves();
+  }
+
+  private hasLegalMoves(): boolean {
+    return this.board
+      .getPositions()
+      .some((from) => this.getLegalMoves(from).length > 0);
+  }
+
+  private leavesKingInCheck(from: Position, to: Position): boolean {
+    const board = this.board.clone();
+    board.movePieceTo(from, to);
+
+    return board.isInCheck(this.turn);
+  }
+
+  private finishTurn(): void {
+    this.turn = this.turn.opposite();
+
+    if (this.isCheckmate()) {
+      this.status = "CHECKMATE";
+      return;
+    }
+
+    if (this.isStalemate()) {
+      this.status = "DRAW";
+    }
   }
 
   public toJSON() {

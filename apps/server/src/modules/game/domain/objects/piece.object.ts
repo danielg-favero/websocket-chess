@@ -24,7 +24,13 @@ export abstract class Piece {
   public abstract canMove(from: Position, to: Position, board: Board): boolean;
 
   public canCapture(from: Position, to: Position, board: Board): boolean {
-    return this.canMove(from, to, board) && this.isEnemy(board.getPieceAt(to));
+    return (
+      this.canAttack(from, to, board) && this.isEnemy(board.getPieceAt(to))
+    );
+  }
+
+  public canAttack(from: Position, to: Position, board: Board): boolean {
+    return this.canMove(from, to, board);
   }
 
   public validateBaseMovement(

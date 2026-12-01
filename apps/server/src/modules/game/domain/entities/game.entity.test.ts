@@ -1,4 +1,4 @@
-import { TColorValue, TGameStatus } from "@websocket-chess/shared";
+import { TColorValue, TGameStatus, TPieceType } from "@websocket-chess/shared";
 
 import { Game } from "./game.entity";
 
@@ -10,11 +10,12 @@ import { InvalidCaptureError } from "../errors/invalid-capture";
 import { InvalidMoveError } from "../errors/invalid-move";
 import { InvalidPositionError } from "../errors/invalid-position";
 import { InvalidTurnError } from "../errors/invalid-turn";
+import { KingInCheckError } from "../errors/king-in-check";
 import { NoPieceFoundError } from "../errors/no-piece-found";
 import { OutOfBoundsError } from "../errors/out-of-bounds";
+import { createPiece } from "../helpers/create-piece";
 import { Board } from "../objects/board.object";
 import { Color } from "../objects/color.object";
-import { King } from "../objects/pieces/king.object";
 import { Pawn } from "../objects/pieces/pawn.object";
 import { Rook } from "../objects/pieces/rook.object";
 import { Position } from "../objects/position.object";
@@ -28,6 +29,38 @@ const TURNS: Array<[TColorValue, TColorValue]> = [
 ];
 
 const FINISHED_STATUSES: TGameStatus[] = ["CHECKMATE", "RESIGNED", "DRAW"];
+
+type PiecePlacement = [TPieceType, TColorValue, number, number];
+
+const BACK_RANK_MATE: PiecePlacement[] = [
+  ["KING", "BLACK", 6, 0],
+  ["PAWN", "BLACK", 5, 1],
+  ["PAWN", "BLACK", 6, 1],
+  ["PAWN", "BLACK", 7, 1],
+  ["KING", "WHITE", 6, 7],
+  ["ROOK", "WHITE", 0, 0],
+];
+
+const STALEMATE: PiecePlacement[] = [
+  ["KING", "BLACK", 7, 0],
+  ["KING", "WHITE", 6, 2],
+  ["QUEEN", "WHITE", 5, 1],
+];
+
+function createGame(turn: TColorValue, pieces: PiecePlacement[]): Game {
+  const board = new Board();
+
+  pieces.forEach(([type, color, x, y]) =>
+    board.placePieceAt(createPiece(type, new Color(color)), new Position(x, y)),
+  );
+
+  return new Game("1", {
+    ...Game.createInitialState(),
+    board,
+    turn: new Color(turn),
+    status: "PLAYING",
+  });
+}
 
 function setup(turn: TColorValue = "WHITE") {
   const rook = new Rook(new Color(turn));
@@ -242,6 +275,21 @@ describe("Game", () => {
         expect(game.turn.value).toBe(next);
       },
     );
+
+    it("Should throw an error if it leaves the king in check", () => {
+      const game = createGame("WHITE", [
+        ["KING", "WHITE", 4, 7],
+        ["ROOK", "BLACK", 4, 0],
+        ["BISHOP", "WHITE", 4, 5],
+      ]);
+      const board = game.board.toJSON();
+
+      expect(() =>
+        game.move(new Position(4, 5), new Position(3, 4)),
+      ).toThrow(KingInCheckError);
+      expect(game.board.toJSON()).toEqual(board);
+      expect(game.turn.isWhite()).toBe(true);
+    });
   });
 
   describe("capture", () => {
@@ -293,28 +341,210 @@ describe("Game", () => {
       expect(game.capturedPieces).toEqual({ WHITE: [], BLACK: [] });
       expect(game.turn.isBlack()).toBe(true);
     });
+
+    it("Should throw an error if it leaves the king in check", () => {
+      const game = createGame("WHITE", [
+        ["KING", "WHITE", 4, 7],
+        ["ROOK", "BLACK", 4, 0],
+        ["BISHOP", "WHITE", 4, 5],
+        ["PAWN", "BLACK", 3, 4],
+      ]);
+      const board = game.board.toJSON();
+
+      expect(() =>
+        game.capture(new Position(4, 5), new Position(3, 4)),
+      ).toThrow(KingInCheckError);
+      expect(game.board.toJSON()).toEqual(board);
+      expect(game.turn.isWhite()).toBe(true);
+    });
+  });
+
+  describe("getLegalMoves", () => {
+    it("Should return the squares that the piece can reach", () => {
+      const game = new Game("1", Game.createInitialState());
+
+      expect(game.getLegalMoves(new Position(4, 6))).toEqual([
+        new Position(4, 4),
+        new Position(4, 5),
+      ]);
+    });
+
+    it("Should include captures and exclude own pieces", () => {
+      const game = createGame("WHITE", [
+        ["PAWN", "WHITE", 4, 4],
+        ["ROOK", "BLACK", 3, 3],
+        ["ROOK", "WHITE", 5, 3],
+        ["ROOK", "BLACK", 4, 3],
+      ]);
+
+      expect(game.getLegalMoves(new Position(4, 4))).toEqual([
+        new Position(3, 3),
+      ]);
+    });
+
+    it("Should return no moves out of the board", () => {
+      expect(setup().game.getLegalMoves(new Position(0, 8))).toEqual([]);
+    });
+
+    it("Should return no moves for an empty square", () => {
+      expect(setup().game.getLegalMoves(new Position(4, 4))).toEqual([]);
+    });
+
+    it("Should return no moves for a piece of the other player", () => {
+      const { game, board, enemy } = setup();
+      const from = new Position(4, 4);
+      board.placePieceAt(enemy, from);
+
+      expect(game.getLegalMoves(from)).toEqual([]);
+    });
+
+    it("Should keep a pinned piece on the line of the attack", () => {
+      const game = createGame("WHITE", [
+        ["KING", "WHITE", 4, 7],
+        ["ROOK", "WHITE", 4, 5],
+        ["ROOK", "BLACK", 4, 3],
+      ]);
+
+      expect(game.getLegalMoves(new Position(4, 5))).toEqual([
+        new Position(4, 3),
+        new Position(4, 4),
+        new Position(4, 6),
+      ]);
+    });
+
+    it("Should only return moves that end a check", () => {
+      const game = createGame("WHITE", [
+        ["KING", "WHITE", 4, 7],
+        ["ROOK", "WHITE", 0, 5],
+        ["ROOK", "BLACK", 4, 0],
+      ]);
+
+      expect(game.getLegalMoves(new Position(0, 5))).toEqual([
+        new Position(4, 5),
+      ]);
+    });
+
+    it("Should not let the king retreat along the line of the attack", () => {
+      const game = createGame("WHITE", [
+        ["KING", "WHITE", 4, 6],
+        ["ROOK", "BLACK", 4, 0],
+      ]);
+
+      expect(game.getLegalMoves(new Position(4, 6))).not.toContainEqual(
+        new Position(4, 7),
+      );
+    });
+
+    it("Should not change the board", () => {
+      const game = new Game("1", Game.createInitialState());
+      const board = game.board.toJSON();
+
+      game.getLegalMoves(new Position(1, 7));
+
+      expect(game.board.toJSON()).toEqual(board);
+    });
+  });
+
+  describe("isInCheck", () => {
+    it("Should return true if the king of the turn is attacked", () => {
+      expect(createGame("BLACK", BACK_RANK_MATE).isInCheck()).toBe(true);
+    });
+
+    it("Should return false if the king of the turn is not attacked", () => {
+      expect(createGame("WHITE", BACK_RANK_MATE).isInCheck()).toBe(false);
+    });
   });
 
   describe("isCheckmate", () => {
-    it("Should return false if there are no captured pieces", () => {
-      expect(setup().game.isCheckmate()).toBe(false);
+    it("Should return true if a check cannot be ended", () => {
+      expect(createGame("BLACK", BACK_RANK_MATE).isCheckmate()).toBe(true);
     });
 
-    it("Should return false if no king was captured", () => {
-      const { game, ally, enemy } = setup();
-      game.capturedPieces = { WHITE: [ally], BLACK: [enemy] };
+    it("Should return false if the check can be ended", () => {
+      const game = createGame("BLACK", [
+        ...BACK_RANK_MATE,
+        ["ROOK", "BLACK", 3, 5],
+      ]);
 
       expect(game.isCheckmate()).toBe(false);
     });
 
-    it.each<TColorValue>(["WHITE", "BLACK"])(
-      "Should return true if the %s king was captured",
-      (color) => {
-        const { game } = setup();
-        game.capturedPieces[color].push(new King(new Color(color)));
+    it("Should return false if there are no moves but no check", () => {
+      expect(createGame("BLACK", STALEMATE).isCheckmate()).toBe(false);
+    });
+  });
 
-        expect(game.isCheckmate()).toBe(true);
-      },
-    );
+  describe("isStalemate", () => {
+    it("Should return true if there are no moves and no check", () => {
+      expect(createGame("BLACK", STALEMATE).isStalemate()).toBe(true);
+    });
+
+    it("Should return false if there is a move", () => {
+      const game = createGame("BLACK", [...STALEMATE, ["PAWN", "BLACK", 0, 1]]);
+
+      expect(game.isStalemate()).toBe(false);
+    });
+
+    it("Should return false if there is a check", () => {
+      expect(createGame("BLACK", BACK_RANK_MATE).isStalemate()).toBe(false);
+    });
+  });
+
+  describe("status after a turn", () => {
+    it("Should keep playing if the opponent has moves", () => {
+      const game = createGame("WHITE", [
+        ["KING", "WHITE", 4, 7],
+        ["KING", "BLACK", 4, 0],
+        ["ROOK", "WHITE", 0, 7],
+      ]);
+
+      game.move(new Position(0, 7), new Position(0, 0));
+
+      expect(game.status).toBe("PLAYING");
+    });
+
+    it("Should finish the game with a checkmate by a move", () => {
+      const game = createGame("WHITE", [
+        ["KING", "BLACK", 6, 0],
+        ["PAWN", "BLACK", 5, 1],
+        ["PAWN", "BLACK", 6, 1],
+        ["PAWN", "BLACK", 7, 1],
+        ["KING", "WHITE", 6, 7],
+        ["ROOK", "WHITE", 0, 7],
+      ]);
+
+      game.move(new Position(0, 7), new Position(0, 0));
+
+      expect(game.status).toBe("CHECKMATE");
+      expect(() =>
+        game.move(new Position(5, 1), new Position(5, 2)),
+      ).toThrow(GameIsFinishedError);
+    });
+
+    it("Should finish the game with a checkmate by a capture", () => {
+      const game = createGame("WHITE", [
+        ["KING", "BLACK", 4, 0],
+        ["QUEEN", "BLACK", 3, 0],
+        ["PAWN", "BLACK", 5, 1],
+        ["KING", "WHITE", 4, 2],
+        ["QUEEN", "WHITE", 5, 7],
+      ]);
+
+      game.capture(new Position(5, 7), new Position(5, 1));
+
+      expect(game.status).toBe("CHECKMATE");
+    });
+
+    it("Should draw the game with a stalemate", () => {
+      const game = createGame("WHITE", [
+        ["KING", "BLACK", 7, 0],
+        ["KING", "WHITE", 6, 2],
+        ["QUEEN", "WHITE", 5, 7],
+      ]);
+
+      game.move(new Position(5, 7), new Position(5, 1));
+
+      expect(game.status).toBe("DRAW");
+    });
   });
 });

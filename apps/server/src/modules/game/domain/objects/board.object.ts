@@ -1,5 +1,6 @@
 import { BOARD_SIZE } from "@websocket-chess/shared";
 
+import { Color } from "./color.object";
 import { Piece } from "./piece.object";
 import { Position } from "./position.object";
 
@@ -28,6 +29,45 @@ export class Board {
 
   capturePieceAt(from: Position, to: Position): void {
     this.movePieceTo(from, to);
+  }
+
+  clone(): Board {
+    const board = new Board();
+    board.grid = this.grid.map((row) => [...row]);
+
+    return board;
+  }
+
+  getPositions(): Position[] {
+    return this.grid.flatMap((row, y) => row.map((_, x) => new Position(x, y)));
+  }
+
+  findKing(color: Color): Position | null {
+    const king = this.getPositions().find((position) => {
+      const piece = this.getPieceAt(position);
+
+      return piece?.type === "KING" && piece.color.equals(color);
+    });
+
+    return king ?? null;
+  }
+
+  isSquareAttacked(target: Position, attacker: Color): boolean {
+    return this.getPositions().some((from) => {
+      const piece = this.getPieceAt(from);
+
+      if (!piece || !piece.color.equals(attacker)) return false;
+
+      return piece.canAttack(from, target, this);
+    });
+  }
+
+  isInCheck(color: Color): boolean {
+    const king = this.findKing(color);
+
+    if (!king) return false;
+
+    return this.isSquareAttacked(king, color.opposite());
   }
 
   public toJSON() {
