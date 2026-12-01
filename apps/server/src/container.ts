@@ -8,8 +8,13 @@ import { LeaveGameUseCase } from "@application/use-cases/leave-game-use-case";
 import { StartGameUseCase } from "@application/use-cases/start-game-use-case";
 import { FindGameUseCase } from "@application/use-cases/find-game-use-case";
 import { JoinSocketRoomUseCase } from "@application/use-cases/join-socket-room-use-case";
+import { GameActionUseCase } from "@application/use-cases/game-action-use-case";
 import { MovePieceUseCase } from "@application/use-cases/move-piece-use-case";
 import { CapturePieceUseCase } from "@application/use-cases/capture-piece-use-case";
+import { ResignGameUseCase } from "@application/use-cases/resign-game-use-case";
+import { OfferDrawUseCase } from "@application/use-cases/offer-draw-use-case";
+import { AcceptDrawUseCase } from "@application/use-cases/accept-draw-use-case";
+import { DeclineDrawUseCase } from "@application/use-cases/decline-draw-use-case";
 import { ListGamesUseCase } from "@application/use-cases/list-games-use-case";
 import { FindPlayersByGameRoomIdUseCase } from "@application/use-cases/find-players-by-game-room-id-use-case";
 import { CreateUserUseCase } from "@application/use-cases/create-user-use-case";
@@ -91,6 +96,8 @@ export const leaveGameUseCase = new LeaveGameUseCase(
   findGameRoomService,
   updateGameRoomService,
   deletePlayerService,
+  findGameService,
+  updateGameService,
 );
 
 export const startGameUseCase = new StartGameUseCase(
@@ -109,17 +116,24 @@ export const joinSocketRoomUseCase = new JoinSocketRoomUseCase(
   findGameService,
 );
 
-export const movePieceUseCase = new MovePieceUseCase(
+export const gameActionUseCase = new GameActionUseCase(
   findGameRoomService,
+  updateGameRoomService,
   findGameService,
   updateGameService,
 );
 
-export const capturePieceUseCase = new CapturePieceUseCase(
-  findGameRoomService,
-  findGameService,
-  updateGameService,
-);
+export const movePieceUseCase = new MovePieceUseCase(gameActionUseCase);
+
+export const capturePieceUseCase = new CapturePieceUseCase(gameActionUseCase);
+
+export const resignGameUseCase = new ResignGameUseCase(gameActionUseCase);
+
+export const offerDrawUseCase = new OfferDrawUseCase(gameActionUseCase);
+
+export const acceptDrawUseCase = new AcceptDrawUseCase(gameActionUseCase);
+
+export const declineDrawUseCase = new DeclineDrawUseCase(gameActionUseCase);
 
 export const findPlayersByGameRoomIdUseCase =
   new FindPlayersByGameRoomIdUseCase(findGameRoomService);

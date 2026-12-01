@@ -12,12 +12,15 @@ import { InMemoryGameRoomRepository } from "@modules/game-room/repositories/in-m
 import { InMemoryPlayerRepository } from "@modules/player/repositories/in-memory-player-repository";
 
 import { CreateGameService } from "@modules/game/services/create-game-service";
+import { FindGameService } from "@modules/game/services/find-game-service";
+import { UpdateGameService } from "@modules/game/services/update-game-service";
 import { CreateGameRoomService } from "@modules/game-room/services/create-game-room-service";
 import { FindGameRoomService } from "@modules/game-room/services/find-game-room-service";
 import { UpdateGameRoomService } from "@modules/game-room/services/update-game-room-service";
 import { CreatePlayerService } from "@modules/player/services/create-player-service";
 import { DeletePlayerService } from "@modules/player/services/delete-player-service";
 
+const gameRepository = new InMemoryGameRepository();
 const gameRoomRepository = new InMemoryGameRoomRepository();
 const playerRepository = new InMemoryPlayerRepository();
 
@@ -26,7 +29,7 @@ const updateGameRoomService = new UpdateGameRoomService(gameRoomRepository);
 
 const createGameUseCase = new CreateGameUseCase(
   new CreateGameRoomService(gameRoomRepository),
-  new CreateGameService(new InMemoryGameRepository()),
+  new CreateGameService(gameRepository),
 );
 
 const joinGameUseCase = new JoinGameUseCase(
@@ -39,6 +42,8 @@ const leaveGameUseCase = new LeaveGameUseCase(
   findGameRoomService,
   updateGameRoomService,
   new DeletePlayerService(playerRepository),
+  new FindGameService(gameRepository),
+  new UpdateGameService(gameRepository),
 );
 
 const createUser = (id: string) =>
@@ -138,6 +143,32 @@ describe("JoinGameUseCase", () => {
     await expect(
       joinGameUseCase.execute({ gameRoomId, user: createUser("3") }),
     ).rejects.toThrow("Game room is finished");
+  });
+
+  it("Should resign the game when a player leaves", async () => {
+    await joinGameUseCase.execute({ gameRoomId, user: white });
+
+    const gameRoom = await joinGameUseCase.execute({ gameRoomId, user: black });
+    const game = await gameRepository.find(gameRoom.gameId);
+    gameRoom.startGame();
+    game?.start();
+
+    await leave(black);
+
+    const resignedGame = await gameRepository.find(gameRoom.gameId);
+
+    expect(resignedGame?.status).toEqual("RESIGNED");
+    expect(resignedGame?.winner?.value).toEqual("WHITE");
+  });
+
+  it("Should not resign a game that was not started", async () => {
+    const gameRoom = await joinGameUseCase.execute({ gameRoomId, user: white });
+
+    await leave(white);
+
+    expect((await gameRepository.find(gameRoom.gameId))?.status).toEqual(
+      "NOT_STARTED",
+    );
   });
 
   it("Should throw an error if a user that is not a player leaves", async () => {

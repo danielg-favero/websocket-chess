@@ -105,6 +105,10 @@ export class GameRoom {
     this.status = "STARTED";
   }
 
+  public finish(): void {
+    this.status = "FINISHED";
+  }
+
   public validateStarted(): void {
     if (this.status === "FINISHED") {
       throw new GameRoomIsFinishedError();

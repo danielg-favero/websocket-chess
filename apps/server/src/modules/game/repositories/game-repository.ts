@@ -54,6 +54,10 @@ export class GameRepository implements IGameRepository {
       enPassantTarget: enPassantTarget
         ? new Position(enPassantTarget.x, enPassantTarget.y)
         : null,
+      halfmoveClock: game.halfmoveClock,
+      positionHistory: game.positionHistory,
+      drawOfferedBy: game.drawOfferedBy ? new Color(game.drawOfferedBy) : null,
+      winner: game.winner ? new Color(game.winner) : null,
       version: game.version,
     });
   }
@@ -82,6 +86,10 @@ export class GameRepository implements IGameRepository {
       status: state.status,
       castlingRights: state.castlingRights.toJSON(),
       enPassantTarget: state.enPassantTarget?.toJSON() ?? Prisma.DbNull,
+      halfmoveClock: state.halfmoveClock,
+      positionHistory: state.positionHistory,
+      drawOfferedBy: state.drawOfferedBy?.value ?? null,
+      winner: state.winner?.value ?? null,
     };
   }
 

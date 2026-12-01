@@ -1,4 +1,5 @@
 import { ICapturePieceUseCasePayload, CapturePieceUseCase } from "./capture-piece-use-case";
+import { GameActionUseCase } from "./game-action-use-case";
 
 import { Color } from "@modules/game/domain/objects/color.object";
 import { Pawn } from "@modules/game/domain/objects/pieces/pawn.object";
@@ -9,6 +10,7 @@ import { FindGameService } from "@modules/game/services/find-game-service";
 import { UpdateGameService } from "@modules/game/services/update-game-service";
 import { InMemoryGameRoomRepository } from "@modules/game-room/repositories/in-memory-game-room-repository";
 import { FindGameRoomService } from "@modules/game-room/services/find-game-room-service";
+import { UpdateGameRoomService } from "@modules/game-room/services/update-game-room-service";
 import { Player } from "@modules/player/domain/entities/player.entity";
 
 import { createSocketClient } from "@tests/fixtures/create-socket-client";
@@ -30,9 +32,12 @@ async function setup() {
   );
 
   const capturePieceUseCase = new CapturePieceUseCase(
-    new FindGameRoomService(gameRoomRepository),
-    new FindGameService(gameRepository),
-    new UpdateGameService(gameRepository),
+    new GameActionUseCase(
+      new FindGameRoomService(gameRoomRepository),
+      new UpdateGameRoomService(gameRoomRepository),
+      new FindGameService(gameRepository),
+      new UpdateGameService(gameRepository),
+    ),
   );
 
   const capture = (payload: Partial<ICapturePieceUseCasePayload> = {}) =>

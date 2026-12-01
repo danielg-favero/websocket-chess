@@ -65,6 +65,19 @@ describe("CastlingRights", () => {
     });
   });
 
+  describe("getKey", () => {
+    it("Should represent each right", () => {
+      const rights = CastlingRights.createInitial();
+
+      expect(rights.getKey()).toBe("1111");
+
+      rights.revokeAt(new Position(0, 7));
+      rights.revokeAt(new Position(7, 0));
+
+      expect(rights.getKey()).toBe("1001");
+    });
+  });
+
   describe("toJSON", () => {
     it("Should return a copy of the rights", () => {
       const rights = CastlingRights.createInitial();

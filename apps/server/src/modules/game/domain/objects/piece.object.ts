@@ -1,6 +1,7 @@
 import { Coordinates, TPieceStatus, TPieceType } from "@websocket-chess/shared";
 
 import { Direction } from "@modules/game/value-objects/direction";
+import { PIECE_SYMBOLS } from "@modules/game/value-objects/piece-symbols";
 
 import { Color } from "./color.object";
 import { Position } from "./position.object";
@@ -84,6 +85,12 @@ export abstract class Piece {
     }
 
     return false;
+  }
+
+  public getSymbol(): string {
+    const symbol = PIECE_SYMBOLS[this.type];
+
+    return this.color.isWhite() ? symbol : symbol.toLowerCase();
   }
 
   public toJSON() {

@@ -38,4 +38,14 @@ describe("GameRoom", () => {
       expect(() => gameRoom.validateStarted()).toThrow(GameRoomNotStartedError);
     });
   });
+
+  describe("finish", () => {
+    it("Should finish the room", () => {
+      const gameRoom = new GameRoom("1", "1", PLAYERS, "STARTED");
+
+      gameRoom.finish();
+
+      expect(gameRoom.status).toBe("FINISHED");
+    });
+  });
 });

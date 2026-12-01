@@ -19,6 +19,10 @@ model Game {
   status          GameStatus
   castlingRights  Json       @map("castling_rights")
   enPassantTarget Json?      @map("en_passant_target")
+  halfmoveClock   Int        @default(0) @map("halfmove_clock")
+  positionHistory String[]   @default([]) @map("position_history")
+  drawOfferedBy   Color?     @map("draw_offered_by")
+  winner          Color?
   version         Int        @default(0)
   gameRoom        GameRoom?
 

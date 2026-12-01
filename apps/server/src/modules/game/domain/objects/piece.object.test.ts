@@ -270,6 +270,22 @@ describe("Piece", () => {
     );
   });
 
+  describe("getSymbol", () => {
+    it.each<[TPieceType, string]>([
+      ["KING", "K"],
+      ["QUEEN", "Q"],
+      ["ROOK", "R"],
+      ["BISHOP", "B"],
+      ["KNIGHT", "N"],
+      ["PAWN", "P"],
+    ])("Should return the symbol of a %s", (type, symbol) => {
+      expect(createPiece(type, new Color("WHITE")).getSymbol()).toBe(symbol);
+      expect(createPiece(type, new Color("BLACK")).getSymbol()).toBe(
+        symbol.toLowerCase(),
+      );
+    });
+  });
+
   describe("toJSON", () => {
     it("Should return the color, type and status", () => {
       const { piece } = setup();

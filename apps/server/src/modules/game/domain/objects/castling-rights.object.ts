@@ -47,6 +47,12 @@ export class CastlingRights {
     });
   }
 
+  getKey(): string {
+    return COLORS.flatMap((color) =>
+      SIDES.map((side) => (this.value[color][side] ? "1" : "0")),
+    ).join("");
+  }
+
   toJSON() {
     return {
       WHITE: { ...this.value.WHITE },

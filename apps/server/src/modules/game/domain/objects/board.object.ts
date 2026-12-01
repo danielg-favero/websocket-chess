@@ -1,5 +1,7 @@
 import { BOARD_SIZE } from "@websocket-chess/shared";
 
+import { EMPTY_SYMBOL } from "@modules/game/value-objects/piece-symbols";
+
 import { Color } from "./color.object";
 import { Piece } from "./piece.object";
 import { Position } from "./position.object";
@@ -68,6 +70,34 @@ export class Board {
     if (!king) return false;
 
     return this.isSquareAttacked(king, color.opposite());
+  }
+
+  hasInsufficientMaterial(): boolean {
+    const positions = this.getPositions().filter((position) => {
+      const piece = this.getPieceAt(position);
+
+      return piece !== null && piece.type !== "KING";
+    });
+
+    if (positions.length === 1) {
+      const type = this.getPieceAt(positions[0])?.type;
+
+      return type === "BISHOP" || type === "KNIGHT";
+    }
+
+    return positions.every(
+      (position) =>
+        this.getPieceAt(position)?.type === "BISHOP" &&
+        position.isLightSquare() === positions[0].isLightSquare(),
+    );
+  }
+
+  getKey(): string {
+    return this.grid
+      .map((row) =>
+        row.map((piece) => piece?.getSymbol() ?? EMPTY_SYMBOL).join(""),
+      )
+      .join("/");
   }
 
   public toJSON() {

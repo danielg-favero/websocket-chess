@@ -11,6 +11,8 @@ import { KingInCheckError } from "../errors/king-in-check";
 import { GameAlreadyStartedError } from "../errors/game-already-started";
 import { GameNotStartedError } from "../errors/game-not-started";
 import { GameIsFinishedError } from "../errors/game-is-finished";
+import { DrawAlreadyOfferedError } from "../errors/draw-already-offered";
+import { DrawNotOfferedError } from "../errors/draw-not-offered";
 
 import { CASTLING_ROOK_COLUMNS } from "@modules/game/value-objects/castling";
 import { TPromotionType } from "@modules/game/value-objects/promotion";
@@ -25,6 +27,9 @@ import { Pawn } from "../objects/pieces/pawn.object";
 import { Position } from "../objects/position.object";
 import { DefaultBoard } from "../objects/boards/default.object";
 
+const FIFTY_MOVES_HALFMOVES = 100;
+const THREEFOLD_REPETITIONS = 3;
+
 export interface IGameState {
   board: Board;
   turn: Color;
@@ -32,6 +37,10 @@ export interface IGameState {
   status: TGameStatus;
   castlingRights: CastlingRights;
   enPassantTarget: Position | null;
+  halfmoveClock: number;
+  positionHistory: string[];
+  drawOfferedBy: Color | null;
+  winner: Color | null;
   version: number;
 }
 
@@ -45,6 +54,10 @@ export class Game {
   status: TGameStatus;
   castlingRights: CastlingRights;
   enPassantTarget: Position | null;
+  halfmoveClock: number;
+  positionHistory: string[];
+  drawOfferedBy: Color | null;
+  winner: Color | null;
 
   constructor(id: string, state: IGameState) {
     this.id = id;
@@ -54,6 +67,10 @@ export class Game {
     this.status = state.status;
     this.castlingRights = state.castlingRights;
     this.enPassantTarget = state.enPassantTarget;
+    this.halfmoveClock = state.halfmoveClock;
+    this.positionHistory = state.positionHistory;
+    this.drawOfferedBy = state.drawOfferedBy;
+    this.winner = state.winner;
     this.version = state.version;
   }
 
@@ -65,6 +82,10 @@ export class Game {
       status: "NOT_STARTED",
       castlingRights: CastlingRights.createInitial(),
       enPassantTarget: null,
+      halfmoveClock: 0,
+      positionHistory: [],
+      drawOfferedBy: null,
+      winner: null,
       version: 0,
     };
   }
@@ -75,6 +96,11 @@ export class Game {
     }
 
     this.status = "PLAYING";
+    this.positionHistory = [this.getPositionKey()];
+  }
+
+  public isFinished(): boolean {
+    return this.status !== "NOT_STARTED" && this.status !== "PLAYING";
   }
 
   validateStatus(): void {
@@ -82,7 +108,7 @@ export class Game {
       throw new GameNotStartedError();
     }
 
-    if (this.status !== "PLAYING") {
+    if (this.isFinished()) {
       throw new GameIsFinishedError();
     }
   }
@@ -160,6 +186,47 @@ export class Game {
     this.play(currentPiece, from, to, promotion);
   }
 
+  public resign(color: Color): void {
+    this.validateStatus();
+
+    this.finish("RESIGNED", color.opposite());
+  }
+
+  public offerDraw(color: Color): void {
+    this.validateStatus();
+
+    if (this.drawOfferedBy?.equals(color)) {
+      throw new DrawAlreadyOfferedError();
+    }
+
+    if (this.drawOfferedBy) {
+      this.finish("DRAW");
+      return;
+    }
+
+    this.drawOfferedBy = color;
+  }
+
+  public acceptDraw(color: Color): void {
+    this.validateDrawOffer(color);
+
+    this.finish("DRAW");
+  }
+
+  public declineDraw(color: Color): void {
+    this.validateDrawOffer(color);
+
+    this.drawOfferedBy = null;
+  }
+
+  validateDrawOffer(color: Color): void {
+    this.validateStatus();
+
+    if (!this.drawOfferedBy || this.drawOfferedBy.equals(color)) {
+      throw new DrawNotOfferedError();
+    }
+  }
+
   public getLegalMoves(from: Position): Position[] {
     if (!from.isInsideBoard()) return [];
 
@@ -185,6 +252,49 @@ export class Game {
 
   public isStalemate(): boolean {
     return !this.isInCheck() && !this.hasLegalMoves();
+  }
+
+  public isInsufficientMaterial(): boolean {
+    return this.board.hasInsufficientMaterial();
+  }
+
+  public isFiftyMoves(): boolean {
+    return this.halfmoveClock >= FIFTY_MOVES_HALFMOVES;
+  }
+
+  public isThreefoldRepetition(): boolean {
+    const current = this.getPositionKey();
+    const repetitions = this.positionHistory.filter((key) => key === current);
+
+    return repetitions.length >= THREEFOLD_REPETITIONS;
+  }
+
+  private getPositionKey(): string {
+    const enPassantTarget = this.hasLegalEnPassant()
+      ? this.enPassantTarget
+      : null;
+
+    return [
+      this.board.getKey(),
+      this.turn.value,
+      this.castlingRights.getKey(),
+      JSON.stringify(enPassantTarget),
+    ].join(" ");
+  }
+
+  private hasLegalEnPassant(): boolean {
+    const target = this.enPassantTarget;
+
+    if (!target) return false;
+
+    return this.board.getPositions().some((from) => {
+      const piece = this.board.getPieceAt(from);
+
+      return (
+        piece instanceof Pawn &&
+        this.getLegalMoves(from).some((to) => to.equals(target))
+      );
+    });
   }
 
   private hasLegalMoves(): boolean {
@@ -260,6 +370,9 @@ export class Game {
       throw new KingInCheckError();
     }
 
+    const isIrreversible =
+      piece instanceof Pawn || this.board.getPieceAt(to) !== null;
+
     this.storeCapturedPiece(piece, from, to);
     this.board = board;
     this.promote(piece, to, promotion);
@@ -268,6 +381,11 @@ export class Game {
     this.castlingRights.revokeAt(to);
     this.enPassantTarget =
       piece instanceof Pawn ? piece.getEnPassantTarget(from, to) : null;
+    this.halfmoveClock = isIrreversible ? 0 : this.halfmoveClock + 1;
+
+    if (isIrreversible) {
+      this.positionHistory = [];
+    }
 
     this.finishTurn();
   }
@@ -298,16 +416,32 @@ export class Game {
   }
 
   private finishTurn(): void {
+    if (!this.drawOfferedBy?.equals(this.turn)) {
+      this.drawOfferedBy = null;
+    }
+
     this.turn = this.turn.opposite();
+    this.positionHistory = [...this.positionHistory, this.getPositionKey()];
 
     if (this.isCheckmate()) {
-      this.status = "CHECKMATE";
+      this.finish("CHECKMATE", this.turn.opposite());
       return;
     }
 
-    if (this.isStalemate()) {
-      this.status = "DRAW";
+    if (
+      this.isStalemate() ||
+      this.isInsufficientMaterial() ||
+      this.isFiftyMoves() ||
+      this.isThreefoldRepetition()
+    ) {
+      this.finish("DRAW");
     }
+  }
+
+  private finish(status: TGameStatus, winner: Color | null = null): void {
+    this.status = status;
+    this.winner = winner;
+    this.drawOfferedBy = null;
   }
 
   public toJSON() {
@@ -317,6 +451,8 @@ export class Game {
       turn: this.turn.toJSON(),
       capturedPieces: this.capturedPieces,
       status: this.status,
+      winner: this.winner?.toJSON() ?? null,
+      drawOfferedBy: this.drawOfferedBy?.toJSON() ?? null,
     };
   }
 }

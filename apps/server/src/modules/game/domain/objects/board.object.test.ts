@@ -1,5 +1,8 @@
+import { TPieceType } from "@websocket-chess/shared";
+
 import { BOARD_POSITIONS } from "@tests/fixtures/create-empty-board";
 
+import { createPiece } from "../helpers/create-piece";
 import { Board } from "./board.object";
 import { Color } from "./color.object";
 import { King } from "./pieces/king.object";
@@ -9,6 +12,8 @@ import { Position } from "./position.object";
 
 const WHITE = new Color("WHITE");
 const BLACK = new Color("BLACK");
+
+type PiecePlacement = [TPieceType, Color, number, number];
 
 describe("Board", () => {
   describe("removePieceAt", () => {
@@ -125,6 +130,80 @@ describe("Board", () => {
       board.placePieceAt(new Rook(BLACK), new Position(4, 0));
 
       expect(board.isInCheck(WHITE)).toBe(false);
+    });
+  });
+
+  describe("hasInsufficientMaterial", () => {
+    const createBoard = (pieces: PiecePlacement[]) => {
+      const board = new Board();
+
+      const allPieces: PiecePlacement[] = [
+        ["KING", WHITE, 4, 7],
+        ["KING", BLACK, 4, 0],
+        ...pieces,
+      ];
+
+      allPieces.forEach(([type, color, x, y]) =>
+        board.placePieceAt(createPiece(type, color), new Position(x, y)),
+      );
+
+      return board;
+    };
+
+    it.each<[string, PiecePlacement[]]>([
+      ["only kings", []],
+      ["a bishop", [["BISHOP", WHITE, 0, 0]]],
+      ["a knight", [["KNIGHT", BLACK, 0, 0]]],
+      [
+        "bishops on squares of the same color",
+        [
+          ["BISHOP", WHITE, 0, 0],
+          ["BISHOP", BLACK, 2, 0],
+        ],
+      ],
+    ])("Should return true for %s", (_, pieces) => {
+      expect(createBoard(pieces).hasInsufficientMaterial()).toBe(true);
+    });
+
+    it.each<[string, PiecePlacement[]]>([
+      ["a pawn", [["PAWN", WHITE, 0, 1]]],
+      ["a rook", [["ROOK", WHITE, 0, 0]]],
+      ["a queen", [["QUEEN", WHITE, 0, 0]]],
+      [
+        "bishops on squares of different colors",
+        [
+          ["BISHOP", WHITE, 0, 0],
+          ["BISHOP", BLACK, 1, 0],
+        ],
+      ],
+      [
+        "two knights",
+        [
+          ["KNIGHT", WHITE, 0, 0],
+          ["KNIGHT", WHITE, 2, 0],
+        ],
+      ],
+      [
+        "a bishop and a knight",
+        [
+          ["BISHOP", WHITE, 0, 0],
+          ["KNIGHT", BLACK, 2, 0],
+        ],
+      ],
+    ])("Should return false for %s", (_, pieces) => {
+      expect(createBoard(pieces).hasInsufficientMaterial()).toBe(false);
+    });
+  });
+
+  describe("getKey", () => {
+    it("Should represent the pieces and empty squares", () => {
+      const board = new Board();
+      board.placePieceAt(new King(BLACK), new Position(4, 0));
+      board.placePieceAt(new Rook(WHITE), new Position(0, 7));
+
+      expect(board.getKey()).toBe(
+        "----k---/--------/--------/--------/--------/--------/--------/R-------",
+      );
     });
   });
 });
