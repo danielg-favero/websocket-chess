@@ -1,0 +1,88 @@
+import { TColorValue } from "@websocket-chess/shared";
+
+import { BOARD_POSITIONS } from "@tests/fixtures/create-empty-board";
+
+import { Board } from "../board.object";
+import { Color } from "../color.object";
+import { Position } from "../position.object";
+import { Pawn } from "./pawn.object";
+import { Rook } from "./rook.object";
+
+function setup(color: TColorValue, from: Position) {
+  const pawn = new Pawn(new Color(color));
+  const board = new Board();
+  board.placePieceAt(pawn, from);
+
+  return { pawn, board };
+}
+
+describe("Pawn", () => {
+  describe("canMove", () => {
+    it.each<[TColorValue, number, string[]]>([
+      ["WHITE", 6, ["4,4", "4,5"]],
+      ["BLACK", 1, ["4,2", "4,3"]],
+    ])(
+      "Should move a %s pawn one or two squares forward from the initial row",
+      (color, row, expected) => {
+        const from = new Position(4, row);
+        const { pawn, board } = setup(color, from);
+
+        const reachable = BOARD_POSITIONS.filter((to) =>
+          pawn.canMove(from, to, board),
+        ).map(({ x, y }) => `${x},${y}`);
+
+        expect(reachable).toEqual(expected);
+      },
+    );
+
+    it.each<[TColorValue, string[]]>([
+      ["WHITE", ["4,3"]],
+      ["BLACK", ["4,5"]],
+    ])(
+      "Should move a %s pawn only one square forward after the initial row",
+      (color, expected) => {
+        const from = new Position(4, 4);
+        const { pawn, board } = setup(color, from);
+
+        const reachable = BOARD_POSITIONS.filter((to) =>
+          pawn.canMove(from, to, board),
+        ).map(({ x, y }) => `${x},${y}`);
+
+        expect(reachable).toEqual(expected);
+      },
+    );
+
+    it.each([5, 4])("Should not move to an occupied square on row %i", (row) => {
+      const from = new Position(4, 6);
+      const to = new Position(4, row);
+      const { pawn, board } = setup("WHITE", from);
+      board.placePieceAt(new Rook(new Color("BLACK")), to);
+
+      expect(pawn.canMove(from, to, board)).toBe(false);
+    });
+  });
+
+  describe("canCapture", () => {
+    it.each<[TColorValue, TColorValue, string[]]>([
+      ["WHITE", "BLACK", ["2,3", "4,3"]],
+      ["BLACK", "WHITE", ["2,5", "4,5"]],
+    ])(
+      "Should capture with a %s pawn only one square diagonally forward",
+      (color, enemyColor, expected) => {
+        const from = new Position(3, 4);
+
+        const capturable = BOARD_POSITIONS.filter((to) => {
+          const { pawn, board } = setup(color, from);
+
+          if (!board.getPieceAt(to)) {
+            board.placePieceAt(new Rook(new Color(enemyColor)), to);
+          }
+
+          return pawn.canCapture(from, to, board);
+        }).map(({ x, y }) => `${x},${y}`);
+
+        expect(capturable).toEqual(expected);
+      },
+    );
+  });
+});

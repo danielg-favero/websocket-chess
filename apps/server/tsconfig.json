@@ -24,6 +24,7 @@
             "@modules/*": ["modules/*"],
             "@shared/*": ["shared/*"],
             "@transport/*": ["transport/*"],
+            "@tests/*": ["tests/*"],
         },
     },
     "include": ["src/**/*"],

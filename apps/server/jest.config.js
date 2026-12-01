@@ -23,5 +23,6 @@ module.exports = {
     "^@modules/(.*)$": "<rootDir>/src/modules/$1",
     "^@shared/(.*)$": "<rootDir>/src/shared/$1",
     "^@transport/(.*)$": "<rootDir>/src/transport/$1",
+    "^@tests/(.*)$": "<rootDir>/src/tests/$1",
   },
 };
