@@ -10,6 +10,7 @@ describe("UpdateGameService", () => {
     const updateGameService = new UpdateGameService(gameRepository);
     const game = await new CreateGameService(gameRepository).execute();
 
+    game.start();
     game.move(new Position(4, 6), new Position(4, 4));
 
     const updatedGame = await updateGameService.execute({ game });

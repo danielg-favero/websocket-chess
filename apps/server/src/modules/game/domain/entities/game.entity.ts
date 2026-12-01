@@ -7,6 +7,9 @@ import { InvalidTurnError } from "../errors/invalid-turn";
 import { CannotCaptureOwnPieceError } from "../errors/cannot-capture-own-piece";
 import { InvalidMoveError } from "../errors/invalid-move";
 import { InvalidCaptureError } from "../errors/invalid-capture";
+import { GameAlreadyStartedError } from "../errors/game-already-started";
+import { GameNotStartedError } from "../errors/game-not-started";
+import { GameIsFinishedError } from "../errors/game-is-finished";
 
 import { Board } from "../objects/board.object";
 import { Color } from "../objects/color.object";
@@ -50,6 +53,24 @@ export class Game {
     };
   }
 
+  public start(): void {
+    if (this.status !== "NOT_STARTED") {
+      throw new GameAlreadyStartedError();
+    }
+
+    this.status = "PLAYING";
+  }
+
+  validateStatus(): void {
+    if (this.status === "NOT_STARTED") {
+      throw new GameNotStartedError();
+    }
+
+    if (this.status !== "PLAYING") {
+      throw new GameIsFinishedError();
+    }
+  }
+
   validateTurn(color: Color): void {
     if (!this.turn.equals(color)) {
       throw new InvalidTurnError();
@@ -60,6 +81,8 @@ export class Game {
     from: Position,
     to: Position,
   ): { currentPiece: Piece; targetPiece: Piece | null } {
+    this.validateStatus();
+
     if (!(from instanceof Position) || !(to instanceof Position)) {
       throw new InvalidPositionError();
     }

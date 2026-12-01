@@ -1,8 +1,11 @@
-import { TColorValue } from "@websocket-chess/shared";
+import { TColorValue, TGameStatus } from "@websocket-chess/shared";
 
 import { Game } from "./game.entity";
 
 import { CannotCaptureOwnPieceError } from "../errors/cannot-capture-own-piece";
+import { GameAlreadyStartedError } from "../errors/game-already-started";
+import { GameIsFinishedError } from "../errors/game-is-finished";
+import { GameNotStartedError } from "../errors/game-not-started";
 import { InvalidCaptureError } from "../errors/invalid-capture";
 import { InvalidMoveError } from "../errors/invalid-move";
 import { InvalidPositionError } from "../errors/invalid-position";
@@ -24,6 +27,8 @@ const TURNS: Array<[TColorValue, TColorValue]> = [
   ["BLACK", "WHITE"],
 ];
 
+const FINISHED_STATUSES: TGameStatus[] = ["CHECKMATE", "RESIGNED", "DRAW"];
+
 function setup(turn: TColorValue = "WHITE") {
   const rook = new Rook(new Color(turn));
   const ally = new Pawn(new Color(turn));
@@ -35,12 +40,59 @@ function setup(turn: TColorValue = "WHITE") {
     ...Game.createInitialState(),
     board,
     turn: new Color(turn),
+    status: "PLAYING",
   });
 
   return { game, board, rook, ally, enemy };
 }
 
 describe("Game", () => {
+  describe("start", () => {
+    it("Should start a game that was not started", () => {
+      const game = new Game("1", Game.createInitialState());
+
+      game.start();
+
+      expect(game.status).toBe("PLAYING");
+    });
+
+    it.each<TGameStatus>(["PLAYING", ...FINISHED_STATUSES])(
+      "Should throw an error if the status is %s",
+      (status) => {
+        const { game } = setup();
+        game.status = status;
+
+        expect(() => game.start()).toThrow(GameAlreadyStartedError);
+        expect(game.status).toBe(status);
+      },
+    );
+  });
+
+  describe("validateStatus", () => {
+    it("Should accept a game that is being played", () => {
+      const { game } = setup();
+
+      expect(() => game.validateStatus()).not.toThrow();
+    });
+
+    it("Should throw an error if the game was not started", () => {
+      const { game } = setup();
+      game.status = "NOT_STARTED";
+
+      expect(() => game.validateStatus()).toThrow(GameNotStartedError);
+    });
+
+    it.each(FINISHED_STATUSES)(
+      "Should throw an error if the status is %s",
+      (status) => {
+        const { game } = setup();
+        game.status = status;
+
+        expect(() => game.validateStatus()).toThrow(GameIsFinishedError);
+      },
+    );
+  });
+
   describe("validateTurn", () => {
     it.each(TURNS)("Should accept %s on its own turn", (turn) => {
       const { game } = setup(turn);
@@ -58,6 +110,15 @@ describe("Game", () => {
   });
 
   describe("validateMovement", () => {
+    it("Should throw an error if the game is not being played", () => {
+      const { game } = setup();
+      game.status = "NOT_STARTED";
+
+      expect(() => game.validateMovement(FROM, TO)).toThrow(
+        GameNotStartedError,
+      );
+    });
+
     it("Should throw an error if from is not a position", () => {
       const { game } = setup();
       const from = { x: 0, y: 7 } as Position;

@@ -4,6 +4,7 @@ import { Color } from "@modules/game/domain/objects/color.object";
 import { Player } from "@modules/player/domain/entities/player.entity";
 
 import { GameRoomIsFinishedError } from "../errors/game-room-is-finished";
+import { GameRoomNotStartedError } from "../errors/game-room-not-started";
 import { GameRoomIsFullError } from "../errors/game-room-is-full";
 import { PlayerNotInGameRoomError } from "../errors/player-not-in-game-room";
 import { WhitePlayerNotFoundError } from "../errors/white-player-not-found";
@@ -102,6 +103,16 @@ export class GameRoom {
     }
 
     this.status = "STARTED";
+  }
+
+  public validateStarted(): void {
+    if (this.status === "FINISHED") {
+      throw new GameRoomIsFinishedError();
+    }
+
+    if (this.status !== "STARTED") {
+      throw new GameRoomNotStartedError();
+    }
   }
 
   private getPlayers(): Player[] {

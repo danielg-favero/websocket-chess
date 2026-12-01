@@ -35,6 +35,8 @@ export class CapturePieceUseCase {
 
     const player = gameRoom.getPlayer(userId);
 
+    gameRoom.validateStarted();
+
     const game = await this.findGameService.execute({
       id: gameRoom.gameId,
     });

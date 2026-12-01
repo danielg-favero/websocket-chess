@@ -96,6 +96,8 @@ export const leaveGameUseCase = new LeaveGameUseCase(
 export const startGameUseCase = new StartGameUseCase(
   findGameRoomService,
   updateGameRoomService,
+  findGameService,
+  updateGameService,
 );
 
 export const listGamesUseCase = new ListGamesUseCase(listGameRoomsService);
