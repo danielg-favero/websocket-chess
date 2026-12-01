@@ -9,9 +9,17 @@ export class Position {
     this.y = y;
   }
 
+  equals(other: Position): boolean {
+    return this.x === other.x && this.y === other.y;
+  }
+
   isInsideBoard() {
     return (
       this.x >= 0 && this.x < BOARD_SIZE && this.y >= 0 && this.y < BOARD_SIZE
     );
+  }
+
+  toJSON() {
+    return { x: this.x, y: this.y };
   }
 }

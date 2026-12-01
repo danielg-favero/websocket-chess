@@ -1,5 +1,7 @@
 import { TColorValue, TGameStatus, TPieceType } from "@websocket-chess/shared";
 
+import { PROMOTION_TYPES } from "@modules/game/value-objects/promotion";
+
 import { Game } from "./game.entity";
 
 import { CannotCaptureOwnPieceError } from "../errors/cannot-capture-own-piece";
@@ -266,12 +268,12 @@ describe("Game", () => {
     it.each(TURNS)(
       "Should move a %s piece and pass the turn to %s",
       (turn, next) => {
-        const { game, board, rook } = setup(turn);
+        const { game, rook } = setup(turn);
 
         game.move(FROM, TO);
 
-        expect(board.getPieceAt(FROM)).toBeNull();
-        expect(board.getPieceAt(TO)).toBe(rook);
+        expect(game.board.getPieceAt(FROM)).toBeNull();
+        expect(game.board.getPieceAt(TO)).toBe(rook);
         expect(game.turn.value).toBe(next);
       },
     );
@@ -322,8 +324,8 @@ describe("Game", () => {
 
         game.capture(FROM, TO);
 
-        expect(board.getPieceAt(FROM)).toBeNull();
-        expect(board.getPieceAt(TO)).toBe(rook);
+        expect(game.board.getPieceAt(FROM)).toBeNull();
+        expect(game.board.getPieceAt(TO)).toBe(rook);
         expect(enemy.status).toBe("CAPTURED");
         expect(game.capturedPieces[enemyColor]).toEqual([enemy]);
         expect(game.capturedPieces[turn]).toEqual([]);
@@ -332,12 +334,12 @@ describe("Game", () => {
     );
 
     it("Should not store a captured piece if the target is empty", () => {
-      const { game, board, rook } = setup();
+      const { game, rook } = setup();
       jest.spyOn(rook, "canCapture").mockReturnValue(true);
 
       game.capture(FROM, TO);
 
-      expect(board.getPieceAt(TO)).toBe(rook);
+      expect(game.board.getPieceAt(TO)).toBe(rook);
       expect(game.capturedPieces).toEqual({ WHITE: [], BLACK: [] });
       expect(game.turn.isBlack()).toBe(true);
     });
@@ -545,6 +547,248 @@ describe("Game", () => {
       game.move(new Position(5, 7), new Position(5, 1));
 
       expect(game.status).toBe("DRAW");
+    });
+  });
+
+  describe("castling", () => {
+    const pieces: PiecePlacement[] = [
+      ["KING", "WHITE", 4, 7],
+      ["ROOK", "WHITE", 0, 7],
+      ["ROOK", "WHITE", 7, 7],
+      ["KING", "BLACK", 4, 0],
+      ["ROOK", "BLACK", 0, 0],
+      ["ROOK", "BLACK", 7, 0],
+    ];
+
+    it.each<[TColorValue, number, number, number, number]>([
+      ["WHITE", 7, 6, 7, 5],
+      ["WHITE", 7, 2, 0, 3],
+      ["BLACK", 0, 6, 7, 5],
+      ["BLACK", 0, 2, 0, 3],
+    ])(
+      "Should move the %s king and rook on row %i to column %i",
+      (color, row, kingTo, rookFrom, rookTo) => {
+        const game = createGame(color, pieces);
+
+        game.move(new Position(4, row), new Position(kingTo, row));
+
+        const typeAt = (x: number) =>
+          game.board.getPieceAt(new Position(x, row))?.type ?? null;
+
+        expect(typeAt(kingTo)).toBe("KING");
+        expect(typeAt(rookTo)).toBe("ROOK");
+        expect(typeAt(4)).toBeNull();
+        expect(typeAt(rookFrom)).toBeNull();
+        expect(game.castlingRights.value[color]).toEqual({
+          kingSide: false,
+          queenSide: false,
+        });
+      },
+    );
+
+    it("Should be a legal move of the king", () => {
+      const moves = createGame("WHITE", pieces).getLegalMoves(
+        new Position(4, 7),
+      );
+
+      expect(moves).toContainEqual(new Position(6, 7));
+      expect(moves).toContainEqual(new Position(2, 7));
+    });
+
+    it("Should lose the right after the rook moves and returns", () => {
+      const game = createGame("WHITE", pieces);
+
+      game.move(new Position(7, 7), new Position(7, 6));
+      game.move(new Position(4, 0), new Position(4, 1));
+      game.move(new Position(7, 6), new Position(7, 7));
+      game.move(new Position(4, 1), new Position(4, 0));
+
+      const moves = game.getLegalMoves(new Position(4, 7));
+
+      expect(moves).not.toContainEqual(new Position(6, 7));
+      expect(moves).toContainEqual(new Position(2, 7));
+    });
+
+    it("Should lose the right after the rook is captured", () => {
+      const game = createGame("BLACK", pieces);
+
+      game.capture(new Position(7, 0), new Position(7, 7));
+
+      expect(game.castlingRights.value).toEqual({
+        WHITE: { kingSide: false, queenSide: true },
+        BLACK: { kingSide: false, queenSide: true },
+      });
+    });
+  });
+
+  describe("en passant", () => {
+    const pieces: PiecePlacement[] = [
+      ["KING", "WHITE", 4, 7],
+      ["KING", "BLACK", 4, 0],
+      ["PAWN", "WHITE", 4, 3],
+      ["PAWN", "BLACK", 3, 1],
+      ["PAWN", "BLACK", 0, 1],
+    ];
+    const from = new Position(4, 3);
+    const to = new Position(3, 2);
+
+    function createEnPassantGame(extraPieces: PiecePlacement[] = []) {
+      const game = createGame("BLACK", [...pieces, ...extraPieces]);
+      game.move(new Position(3, 1), new Position(3, 3));
+
+      return game;
+    }
+
+    it("Should set the target after a pawn moves two squares", () => {
+      expect(createEnPassantGame().enPassantTarget).toEqual(to);
+    });
+
+    it.each(["move", "capture"] as const)(
+      "Should capture the pawn through %s",
+      (action) => {
+        const game = createEnPassantGame();
+
+        game[action](from, to);
+
+        expect(game.board.getPieceAt(to)?.type).toBe("PAWN");
+        expect(game.board.getPieceAt(new Position(3, 3))).toBeNull();
+        expect(game.capturedPieces.BLACK).toHaveLength(1);
+        expect(game.capturedPieces.BLACK[0].status).toBe("CAPTURED");
+        expect(game.enPassantTarget).toBeNull();
+      },
+    );
+
+    it("Should be a legal move of the pawn", () => {
+      expect(createEnPassantGame().getLegalMoves(from)).toContainEqual(to);
+    });
+
+    it("Should only be available in the next turn", () => {
+      const game = createEnPassantGame();
+
+      game.move(new Position(4, 7), new Position(4, 6));
+      game.move(new Position(0, 1), new Position(0, 2));
+
+      expect(game.enPassantTarget).toBeNull();
+      expect(() => game.capture(from, to)).toThrow(InvalidCaptureError);
+    });
+
+    it("Should not be available to other pieces", () => {
+      const game = createEnPassantGame([["ROOK", "WHITE", 7, 2]]);
+
+      game.move(new Position(7, 2), to);
+
+      expect(game.board.getPieceAt(new Position(3, 3))?.type).toBe("PAWN");
+    });
+
+    it("Should throw an error if it leaves the king in check", () => {
+      const game = createGame("BLACK", [
+        ["KING", "WHITE", 7, 3],
+        ["KING", "BLACK", 4, 0],
+        ["PAWN", "WHITE", 4, 3],
+        ["PAWN", "BLACK", 3, 1],
+        ["ROOK", "BLACK", 0, 3],
+      ]);
+      game.move(new Position(3, 1), new Position(3, 3));
+
+      expect(() => game.capture(from, to)).toThrow(KingInCheckError);
+      expect(game.board.getPieceAt(new Position(3, 3))?.type).toBe("PAWN");
+      expect(game.capturedPieces.BLACK).toEqual([]);
+    });
+  });
+
+  describe("promotion", () => {
+    const pieces: PiecePlacement[] = [
+      ["KING", "WHITE", 4, 7],
+      ["KING", "BLACK", 4, 2],
+      ["PAWN", "WHITE", 0, 1],
+      ["ROOK", "BLACK", 1, 0],
+    ];
+    const from = new Position(0, 1);
+    const to = new Position(0, 0);
+
+    it.each(PROMOTION_TYPES)("Should promote a pawn to a %s", (type) => {
+      const game = createGame("WHITE", pieces);
+
+      game.move(from, to, type);
+
+      expect(game.board.getPieceAt(to)).toMatchObject({
+        type,
+        status: "PROMOTED",
+        color: { value: "WHITE" },
+      });
+    });
+
+    it("Should promote to a queen by default", () => {
+      const game = createGame("WHITE", pieces);
+
+      game.move(from, to);
+
+      expect(game.board.getPieceAt(to)?.type).toBe("QUEEN");
+    });
+
+    it("Should promote a pawn that captures", () => {
+      const game = createGame("WHITE", pieces);
+      const target = new Position(1, 0);
+
+      game.capture(from, target, "KNIGHT");
+
+      expect(game.board.getPieceAt(target)?.type).toBe("KNIGHT");
+      expect(game.capturedPieces.BLACK).toHaveLength(1);
+    });
+
+    it("Should promote a black pawn", () => {
+      const game = createGame("BLACK", [
+        ["KING", "WHITE", 4, 5],
+        ["KING", "BLACK", 4, 0],
+        ["PAWN", "BLACK", 0, 6],
+      ]);
+      const target = new Position(0, 7);
+
+      game.move(new Position(0, 6), target, "ROOK");
+
+      expect(game.board.getPieceAt(target)).toMatchObject({
+        type: "ROOK",
+        color: { value: "BLACK" },
+      });
+    });
+
+    it("Should not promote a pawn before the last row", () => {
+      const game = createGame("WHITE", [
+        ["KING", "WHITE", 4, 7],
+        ["KING", "BLACK", 4, 2],
+        ["PAWN", "WHITE", 0, 2],
+      ]);
+
+      game.move(new Position(0, 2), from, "QUEEN");
+
+      expect(game.board.getPieceAt(from)?.type).toBe("PAWN");
+    });
+
+    it("Should not promote other pieces", () => {
+      const game = createGame("WHITE", [
+        ["KING", "WHITE", 4, 7],
+        ["KING", "BLACK", 4, 2],
+        ["ROOK", "WHITE", 0, 1],
+      ]);
+
+      game.move(from, to, "QUEEN");
+
+      expect(game.board.getPieceAt(to)?.type).toBe("ROOK");
+    });
+
+    it("Should consider the promoted piece for a checkmate", () => {
+      const game = createGame("WHITE", [
+        ["KING", "BLACK", 6, 0],
+        ["PAWN", "BLACK", 5, 1],
+        ["PAWN", "BLACK", 6, 1],
+        ["PAWN", "BLACK", 7, 1],
+        ["KING", "WHITE", 6, 7],
+        ["PAWN", "WHITE", 0, 1],
+      ]);
+
+      game.move(from, to);
+
+      expect(game.status).toBe("CHECKMATE");
     });
   });
 });

@@ -7,6 +7,7 @@ import {
 import { IFindGameRoomService } from "@modules/game-room/services/find-game-room-service.types";
 import { IFindGameService } from "@modules/game/services/find-game-service.types";
 import { Position } from "@modules/game/domain/objects/position.object";
+import { TPromotionType } from "@modules/game/value-objects/promotion";
 import { IUpdateGameService } from "@modules/game/services/update-game-service.types";
 
 import { ISocketClient } from "@transport/websocket/types";
@@ -16,6 +17,7 @@ export interface ICapturePieceUseCasePayload {
   userId: string;
   from: Coordinates;
   to: Coordinates;
+  promotion: TPromotionType | null;
   socketClient: ISocketClient;
 }
 
@@ -45,6 +47,7 @@ export class CapturePieceUseCase {
     game.capture(
       new Position(payload.from.x, payload.from.y),
       new Position(payload.to.x, payload.to.y),
+      payload.promotion,
     );
 
     const updatedGame = await this.updateGameService.execute({ game });

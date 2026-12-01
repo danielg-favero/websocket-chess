@@ -104,4 +104,72 @@ describe("Pawn", () => {
       },
     );
   });
+
+  describe("canCaptureEnPassant", () => {
+    const from = new Position(4, 3);
+    const target = new Position(3, 2);
+
+    it("Should capture on the en passant target", () => {
+      const { pawn } = setup("WHITE", from);
+
+      expect(pawn.canCaptureEnPassant(from, target, target)).toBe(true);
+    });
+
+    it("Should not capture without an en passant target", () => {
+      const { pawn } = setup("WHITE", from);
+
+      expect(pawn.canCaptureEnPassant(from, target, null)).toBe(false);
+    });
+
+    it("Should not capture on another square", () => {
+      const { pawn } = setup("WHITE", from);
+      const to = new Position(5, 2);
+
+      expect(pawn.canCaptureEnPassant(from, to, target)).toBe(false);
+    });
+
+    it("Should not capture a target that it does not attack", () => {
+      const { pawn } = setup("WHITE", from);
+      const far = new Position(1, 2);
+
+      expect(pawn.canCaptureEnPassant(from, far, far)).toBe(false);
+    });
+  });
+
+  describe("getEnPassantTarget", () => {
+    it.each<[TColorValue, number, number, number]>([
+      ["WHITE", 6, 4, 5],
+      ["BLACK", 1, 3, 2],
+    ])(
+      "Should return the square behind a %s pawn that moved two squares",
+      (color, fromRow, toRow, targetRow) => {
+        const from = new Position(4, fromRow);
+        const { pawn } = setup(color, from);
+
+        expect(pawn.getEnPassantTarget(from, new Position(4, toRow))).toEqual(
+          new Position(4, targetRow),
+        );
+      },
+    );
+
+    it("Should return null if the pawn moved one square", () => {
+      const from = new Position(4, 6);
+      const { pawn } = setup("WHITE", from);
+
+      expect(pawn.getEnPassantTarget(from, new Position(4, 5))).toBeNull();
+    });
+  });
+
+  describe("canPromote", () => {
+    it.each<[TColorValue, number, boolean]>([
+      ["WHITE", 0, true],
+      ["WHITE", 7, false],
+      ["BLACK", 7, true],
+      ["BLACK", 0, false],
+    ])("Should check a %s pawn on row %i as %s", (color, row, expected) => {
+      const pawn = new Pawn(new Color(color));
+
+      expect(pawn.canPromote(new Position(4, row))).toBe(expected);
+    });
+  });
 });

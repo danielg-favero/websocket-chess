@@ -12,9 +12,16 @@ import { GameAlreadyStartedError } from "../errors/game-already-started";
 import { GameNotStartedError } from "../errors/game-not-started";
 import { GameIsFinishedError } from "../errors/game-is-finished";
 
+import { CASTLING_ROOK_COLUMNS } from "@modules/game/value-objects/castling";
+import { TPromotionType } from "@modules/game/value-objects/promotion";
+
+import { createPiece } from "../helpers/create-piece";
 import { Board } from "../objects/board.object";
+import { CastlingRights } from "../objects/castling-rights.object";
 import { Color } from "../objects/color.object";
 import { Piece } from "../objects/piece.object";
+import { King } from "../objects/pieces/king.object";
+import { Pawn } from "../objects/pieces/pawn.object";
 import { Position } from "../objects/position.object";
 import { DefaultBoard } from "../objects/boards/default.object";
 
@@ -23,6 +30,8 @@ export interface IGameState {
   turn: Color;
   capturedPieces: Record<TColorValue, Piece[]>;
   status: TGameStatus;
+  castlingRights: CastlingRights;
+  enPassantTarget: Position | null;
   version: number;
 }
 
@@ -34,6 +43,8 @@ export class Game {
   turn: Color;
   capturedPieces: Record<TColorValue, Piece[]>;
   status: TGameStatus;
+  castlingRights: CastlingRights;
+  enPassantTarget: Position | null;
 
   constructor(id: string, state: IGameState) {
     this.id = id;
@@ -41,6 +52,8 @@ export class Game {
     this.turn = state.turn;
     this.capturedPieces = state.capturedPieces;
     this.status = state.status;
+    this.castlingRights = state.castlingRights;
+    this.enPassantTarget = state.enPassantTarget;
     this.version = state.version;
   }
 
@@ -50,6 +63,8 @@ export class Game {
       turn: new Color("WHITE"),
       capturedPieces: { WHITE: [], BLACK: [] },
       status: "NOT_STARTED",
+      castlingRights: CastlingRights.createInitial(),
+      enPassantTarget: null,
       version: 0,
     };
   }
@@ -114,40 +129,35 @@ export class Game {
     return { currentPiece, targetPiece };
   }
 
-  public move(from: Position, to: Position): void {
+  public move(
+    from: Position,
+    to: Position,
+    promotion: TPromotionType | null = null,
+  ): void {
     const { currentPiece, targetPiece } = this.validateMovement(from, to);
 
-    if (targetPiece || !currentPiece.canMove(from, to, this.board)) {
+    if (targetPiece || !this.canReach(currentPiece, from, to)) {
       throw new InvalidMoveError();
     }
 
-    if (this.leavesKingInCheck(from, to)) {
-      throw new KingInCheckError();
-    }
-
-    this.board.movePieceTo(from, to);
-    this.finishTurn();
+    this.play(currentPiece, from, to, promotion);
   }
 
-  public capture(from: Position, to: Position): void {
-    const { currentPiece, targetPiece } = this.validateMovement(from, to);
+  public capture(
+    from: Position,
+    to: Position,
+    promotion: TPromotionType | null = null,
+  ): void {
+    const { currentPiece } = this.validateMovement(from, to);
 
-    if (!currentPiece.canCapture(from, to, this.board)) {
+    if (
+      !currentPiece.canCapture(from, to, this.board) &&
+      !this.isEnPassant(currentPiece, from, to)
+    ) {
       throw new InvalidCaptureError();
     }
 
-    if (this.leavesKingInCheck(from, to)) {
-      throw new KingInCheckError();
-    }
-
-    if (targetPiece) {
-      targetPiece.setStatus("CAPTURED");
-      const oppositePlayerColor = this.turn.isWhite() ? "BLACK" : "WHITE";
-      this.capturedPieces[oppositePlayerColor].push(targetPiece);
-    }
-
-    this.board.capturePieceAt(from, to);
-    this.finishTurn();
+    this.play(currentPiece, from, to, promotion);
   }
 
   public getLegalMoves(from: Position): Position[] {
@@ -158,11 +168,10 @@ export class Game {
     if (!piece || !piece.color.equals(this.turn)) return [];
 
     return this.board.getPositions().filter((to) => {
-      const canReach = this.board.getPieceAt(to)
-        ? piece.canCapture(from, to, this.board)
-        : piece.canMove(from, to, this.board);
-
-      return canReach && !this.leavesKingInCheck(from, to);
+      return (
+        this.canReach(piece, from, to) &&
+        !this.leavesKingInCheck(piece, from, to)
+      );
     });
   }
 
@@ -184,11 +193,108 @@ export class Game {
       .some((from) => this.getLegalMoves(from).length > 0);
   }
 
-  private leavesKingInCheck(from: Position, to: Position): boolean {
+  private canReach(piece: Piece, from: Position, to: Position): boolean {
+    if (this.board.getPieceAt(to)) {
+      return piece.canCapture(from, to, this.board);
+    }
+
+    return (
+      piece.canMove(from, to, this.board) ||
+      this.isCastling(piece, from, to) ||
+      this.isEnPassant(piece, from, to)
+    );
+  }
+
+  private isCastling(piece: Piece, from: Position, to: Position): boolean {
+    return (
+      piece instanceof King &&
+      piece.canCastle(from, to, this.board, this.castlingRights)
+    );
+  }
+
+  private isEnPassant(piece: Piece, from: Position, to: Position): boolean {
+    return (
+      piece instanceof Pawn &&
+      piece.canCaptureEnPassant(from, to, this.enPassantTarget)
+    );
+  }
+
+  private leavesKingInCheck(
+    piece: Piece,
+    from: Position,
+    to: Position,
+  ): boolean {
+    return this.simulate(piece, from, to).isInCheck(this.turn);
+  }
+
+  private simulate(piece: Piece, from: Position, to: Position): Board {
     const board = this.board.clone();
+
+    if (this.isEnPassant(piece, from, to)) {
+      board.removePieceAt(new Position(to.x, from.y));
+    }
+
+    if (piece instanceof King && this.isCastling(piece, from, to)) {
+      const rook = CASTLING_ROOK_COLUMNS[piece.getCastlingSide(from, to)];
+
+      board.movePieceTo(
+        new Position(rook.from, from.y),
+        new Position(rook.to, from.y),
+      );
+    }
+
     board.movePieceTo(from, to);
 
-    return board.isInCheck(this.turn);
+    return board;
+  }
+
+  private play(
+    piece: Piece,
+    from: Position,
+    to: Position,
+    promotion: TPromotionType | null,
+  ): void {
+    const board = this.simulate(piece, from, to);
+
+    if (board.isInCheck(this.turn)) {
+      throw new KingInCheckError();
+    }
+
+    this.storeCapturedPiece(piece, from, to);
+    this.board = board;
+    this.promote(piece, to, promotion);
+
+    this.castlingRights.revokeAt(from);
+    this.castlingRights.revokeAt(to);
+    this.enPassantTarget =
+      piece instanceof Pawn ? piece.getEnPassantTarget(from, to) : null;
+
+    this.finishTurn();
+  }
+
+  private storeCapturedPiece(piece: Piece, from: Position, to: Position): void {
+    const position = this.isEnPassant(piece, from, to)
+      ? new Position(to.x, from.y)
+      : to;
+    const capturedPiece = this.board.getPieceAt(position);
+
+    if (!capturedPiece) return;
+
+    capturedPiece.setStatus("CAPTURED");
+    this.capturedPieces[capturedPiece.color.value].push(capturedPiece);
+  }
+
+  private promote(
+    piece: Piece,
+    to: Position,
+    promotion: TPromotionType | null,
+  ): void {
+    if (!(piece instanceof Pawn) || !piece.canPromote(to)) return;
+
+    const promotedPiece = createPiece(promotion ?? "QUEEN", piece.color);
+
+    promotedPiece.setStatus("PROMOTED");
+    this.board.placePieceAt(promotedPiece, to);
   }
 
   private finishTurn(): void {

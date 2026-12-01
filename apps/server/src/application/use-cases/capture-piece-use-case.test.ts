@@ -1,4 +1,4 @@
-import { CapturePieceUseCase } from "./capture-piece-use-case";
+import { ICapturePieceUseCasePayload, CapturePieceUseCase } from "./capture-piece-use-case";
 
 import { Color } from "@modules/game/domain/objects/color.object";
 import { Pawn } from "@modules/game/domain/objects/pieces/pawn.object";
@@ -35,13 +35,15 @@ async function setup() {
     new UpdateGameService(gameRepository),
   );
 
-  const capture = () =>
+  const capture = (payload: Partial<ICapturePieceUseCasePayload> = {}) =>
     capturePieceUseCase.execute({
       gameRoomId: gameRoom.id,
       userId: "1",
       from: { x: 4, y: 6 },
       to: { x: 3, y: 5 },
+      promotion: null,
       socketClient: createSocketClient("1"),
+      ...payload,
     });
 
   return { game, gameRoom, black, capture };
@@ -57,6 +59,21 @@ describe("CapturePieceUseCase", () => {
 
     expect(updatedGame.turn.isBlack()).toBe(true);
     expect(updatedGame.version).toBe(1);
+  });
+
+  it("Should promote a pawn to the chosen piece", async () => {
+    const { game, gameRoom, capture } = await setup();
+    gameRoom.startGame();
+    game.start();
+    game.board.placePieceAt(new Pawn(new Color("WHITE")), new Position(4, 1));
+
+    const { board } = await capture({
+      from: { x: 4, y: 1 },
+      to: { x: 5, y: 0 },
+      promotion: "KNIGHT",
+    });
+
+    expect(board.getPieceAt(new Position(5, 0))?.type).toBe("KNIGHT");
   });
 
   it("Should throw an error if the game room was not started", async () => {

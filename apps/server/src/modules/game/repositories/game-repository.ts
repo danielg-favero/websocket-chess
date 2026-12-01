@@ -1,16 +1,20 @@
-import { PrismaClient } from "../../../generated/prisma/client";
+import { Prisma, PrismaClient } from "../../../generated/prisma/client";
 
 import { IGameRepository } from "./game-repository.types";
 import {
   boardSchema,
   capturedPiecesSchema,
+  castlingRightsSchema,
+  enPassantTargetSchema,
   StoredPiece,
 } from "./game-repository.schema";
 import { Game, IGameState } from "../domain/entities/game.entity";
 import { createPiece } from "../domain/helpers/create-piece";
 import { Board } from "../domain/objects/board.object";
+import { CastlingRights } from "../domain/objects/castling-rights.object";
 import { Color } from "../domain/objects/color.object";
 import { Piece } from "../domain/objects/piece.object";
+import { Position } from "../domain/objects/position.object";
 
 export class GameRepository implements IGameRepository {
   constructor(private prisma: PrismaClient) {}
@@ -30,6 +34,8 @@ export class GameRepository implements IGameRepository {
 
     const { grid } = boardSchema.parse(game.board);
     const capturedPieces = capturedPiecesSchema.parse(game.capturedPieces);
+    const castlingRights = castlingRightsSchema.parse(game.castlingRights);
+    const enPassantTarget = enPassantTargetSchema.parse(game.enPassantTarget);
 
     const board = new Board();
     board.grid = grid.map((row) =>
@@ -44,6 +50,10 @@ export class GameRepository implements IGameRepository {
         BLACK: capturedPieces.BLACK.map((piece) => this.toPiece(piece)),
       },
       status: game.status,
+      castlingRights: new CastlingRights(castlingRights),
+      enPassantTarget: enPassantTarget
+        ? new Position(enPassantTarget.x, enPassantTarget.y)
+        : null,
       version: game.version,
     });
   }
@@ -70,6 +80,8 @@ export class GameRepository implements IGameRepository {
         BLACK: state.capturedPieces.BLACK.map((piece) => piece.toJSON()),
       },
       status: state.status,
+      castlingRights: state.castlingRights.toJSON(),
+      enPassantTarget: state.enPassantTarget?.toJSON() ?? Prisma.DbNull,
     };
   }
 

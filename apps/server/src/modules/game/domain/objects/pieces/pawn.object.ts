@@ -8,6 +8,8 @@ import { Board } from "../board.object";
 
 const WHITE_INITIAL_ROW = 6;
 const BLACK_INITIAL_ROW = 1;
+const WHITE_PROMOTION_ROW = 0;
+const BLACK_PROMOTION_ROW = 7;
 
 export class Pawn extends Piece {
   constructor(color: Color) {
@@ -45,6 +47,32 @@ export class Pawn extends Piece {
     }
 
     return this.isFirstMove(from) && from.y === to.y - direction.y * 2;
+  }
+
+  public canCaptureEnPassant(
+    from: Position,
+    to: Position,
+    enPassantTarget: Position | null,
+  ): boolean {
+    if (!enPassantTarget) return false;
+
+    return to.equals(enPassantTarget) && this.canAttack(from, to);
+  }
+
+  public getEnPassantTarget(from: Position, to: Position): Position | null {
+    const { dy } = calculateDistance(from, to);
+
+    if (dy !== 2) return null;
+
+    return new Position(from.x, (from.y + to.y) / 2);
+  }
+
+  public canPromote(to: Position): boolean {
+    const promotionRow = this.color.isWhite()
+      ? WHITE_PROMOTION_ROW
+      : BLACK_PROMOTION_ROW;
+
+    return to.y === promotionRow;
   }
 
   private isFirstMove(from: Position): boolean {

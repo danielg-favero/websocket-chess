@@ -11,6 +11,18 @@ const WHITE = new Color("WHITE");
 const BLACK = new Color("BLACK");
 
 describe("Board", () => {
+  describe("removePieceAt", () => {
+    it("Should leave the square empty", () => {
+      const position = new Position(0, 7);
+      const board = new Board();
+      board.placePieceAt(new Rook(WHITE), position);
+
+      board.removePieceAt(position);
+
+      expect(board.getPieceAt(position)).toBeNull();
+    });
+  });
+
   describe("clone", () => {
     it("Should not change the original board", () => {
       const from = new Position(0, 7);

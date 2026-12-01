@@ -15,4 +15,18 @@ export const capturedPiecesSchema = z.object({
   BLACK: z.array(pieceSchema),
 });
 
+const castlingSidesSchema = z.object({
+  kingSide: z.boolean(),
+  queenSide: z.boolean(),
+});
+
+export const castlingRightsSchema = z.object({
+  WHITE: castlingSidesSchema,
+  BLACK: castlingSidesSchema,
+});
+
+export const enPassantTargetSchema = z
+  .object({ x: z.int(), y: z.int() })
+  .nullable();
+
 export type StoredPiece = z.infer<typeof pieceSchema>;

@@ -1,6 +1,8 @@
-import { MovePieceUseCase } from "./move-piece-use-case";
+import { IMovePieceUseCasePayload, MovePieceUseCase } from "./move-piece-use-case";
 
 import { Color } from "@modules/game/domain/objects/color.object";
+import { Pawn } from "@modules/game/domain/objects/pieces/pawn.object";
+import { Position } from "@modules/game/domain/objects/position.object";
 import { InMemoryGameRepository } from "@modules/game/repositories/in-memory-game-repository";
 import { CreateGameService } from "@modules/game/services/create-game-service";
 import { FindGameService } from "@modules/game/services/find-game-service";
@@ -29,13 +31,15 @@ async function setup() {
     new UpdateGameService(gameRepository),
   );
 
-  const move = () =>
+  const move = (payload: Partial<IMovePieceUseCasePayload> = {}) =>
     movePieceUseCase.execute({
       gameRoomId: gameRoom.id,
       userId: "1",
       from: { x: 4, y: 6 },
       to: { x: 4, y: 4 },
+      promotion: null,
       socketClient: createSocketClient("1"),
+      ...payload,
     });
 
   return { game, gameRoom, black, move };
@@ -51,6 +55,22 @@ describe("MovePieceUseCase", () => {
 
     expect(updatedGame.turn.isBlack()).toBe(true);
     expect(updatedGame.version).toBe(1);
+  });
+
+  it("Should promote a pawn to the chosen piece", async () => {
+    const { game, gameRoom, move } = await setup();
+    gameRoom.startGame();
+    game.start();
+    game.board.placePieceAt(new Pawn(new Color("WHITE")), new Position(4, 1));
+    game.board.removePieceAt(new Position(4, 0));
+
+    const { board } = await move({
+      from: { x: 4, y: 1 },
+      to: { x: 4, y: 0 },
+      promotion: "KNIGHT",
+    });
+
+    expect(board.getPieceAt(new Position(4, 0))?.type).toBe("KNIGHT");
   });
 
   it("Should throw an error if the game room was not started", async () => {

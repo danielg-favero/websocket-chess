@@ -27,8 +27,8 @@ export class Board {
     this.grid[from.y][from.x] = null;
   }
 
-  capturePieceAt(from: Position, to: Position): void {
-    this.movePieceTo(from, to);
+  removePieceAt(position: Position): void {
+    this.grid[position.y][position.x] = null;
   }
 
   clone(): Board {
