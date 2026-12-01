@@ -1,24 +1,52 @@
 import type { Coordinates } from "@websocket-chess/shared";
 
 import { cn } from "@lib/utils";
-import type { Board as TBoard, Game as TGame } from "@domain/models/game-model";
+import type {
+  Board as TBoard,
+  Game as TGame,
+  Piece as TPiece,
+} from "@domain/models/game-model";
 import type { Player as TPlayer } from "@domain/models/player.model";
+import type { PromotionType } from "@domain/models/promotion.model";
 
 import { useChessBoard } from "@hooks/use-chess-board";
 
 import Cell from "./cell";
 import Piece from "./piece";
+import PromotionDialog from "./promotion-dialog";
 
 interface IBoardProps {
   board: TBoard;
   game: TGame;
   player: TPlayer;
-  onMove: (from: Coordinates, to: Coordinates) => void;
-  onCapture: (from: Coordinates, to: Coordinates) => void;
+  isPlaying: boolean;
+  onMove: (
+    from: Coordinates,
+    to: Coordinates,
+    promotion: PromotionType | null,
+  ) => void;
+  onCapture: (
+    from: Coordinates,
+    to: Coordinates,
+    promotion: PromotionType | null,
+  ) => void;
 }
 
-function Board({ board, game, player, onMove, onCapture }: IBoardProps) {
-  const { cellIsSelected, onCellClick } = useChessBoard(board, {
+function Board({
+  board,
+  game,
+  player,
+  isPlaying,
+  onMove,
+  onCapture,
+}: IBoardProps) {
+  const {
+    cellIsSelected,
+    onCellClick,
+    isPromoting,
+    confirmPromotion,
+    cancelPromotion,
+  } = useChessBoard(board, player.color.value, {
     onMove,
     onCapture,
   });
@@ -26,6 +54,13 @@ function Board({ board, game, player, onMove, onCapture }: IBoardProps) {
   const isPlayerTurn = player.color
     ? game.turn.value === player.color.value
     : false;
+
+  const isKingInCheck = (piece: TPiece | null) =>
+    game.isInCheck &&
+    piece?.type === "KING" &&
+    piece.color.value === game.turn.value;
+
+  const canPlay = isPlaying && isPlayerTurn;
 
   return (
     <div
@@ -53,10 +88,12 @@ function Board({ board, game, player, onMove, onCapture }: IBoardProps) {
                 key={`${y}-${x}`}
                 className={cn(
                   `${(y + x) % 2 === 0 ? "bg-[linear-gradient(135deg,#f0d9b5_0%,#e8d4a8_100%)]" : "bg-[linear-gradient(135deg,#b58863_0%,#a07150_100%)]"}`,
+                  isKingInCheck(cell) &&
+                    "bg-[radial-gradient(circle,#ef4444_0%,#b91c1c_100%)]",
                   cellIsSelected({ x, y }) && "border-2 border-blue-500",
                 )}
                 onClick={() => onCellClick({ x, y })}
-                disabled={!isPlayerTurn}
+                disabled={!canPlay}
               >
                 {cell && <Piece color={cell.color.value} type={cell.type} />}
               </Cell>
@@ -64,6 +101,12 @@ function Board({ board, game, player, onMove, onCapture }: IBoardProps) {
           )}
         </div>
       </div>
+      <PromotionDialog
+        open={canPlay && isPromoting}
+        color={player.color.value}
+        onSelect={confirmPromotion}
+        onCancel={cancelPromotion}
+      />
     </div>
   );
 }

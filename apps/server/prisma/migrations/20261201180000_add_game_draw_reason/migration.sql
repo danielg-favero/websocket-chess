@@ -1,0 +1,5 @@
+-- CreateEnum
+CREATE TYPE "DrawReason" AS ENUM ('AGREEMENT', 'STALEMATE', 'INSUFFICIENT_MATERIAL', 'FIFTY_MOVES', 'THREEFOLD_REPETITION');
+
+-- AlterTable
+ALTER TABLE "games" ADD COLUMN     "draw_reason" "DrawReason";

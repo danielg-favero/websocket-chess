@@ -1,4 +1,4 @@
-import { TColorValue, TGameStatus } from "@websocket-chess/shared";
+import { TColorValue, TDrawReason, TGameStatus } from "@websocket-chess/shared";
 
 import { InvalidPositionError } from "../errors/invalid-position";
 import { OutOfBoundsError } from "../errors/out-of-bounds";
@@ -41,6 +41,7 @@ export interface IGameState {
   positionHistory: string[];
   drawOfferedBy: Color | null;
   winner: Color | null;
+  drawReason: TDrawReason | null;
   version: number;
 }
 
@@ -58,6 +59,7 @@ export class Game {
   positionHistory: string[];
   drawOfferedBy: Color | null;
   winner: Color | null;
+  drawReason: TDrawReason | null;
 
   constructor(id: string, state: IGameState) {
     this.id = id;
@@ -71,6 +73,7 @@ export class Game {
     this.positionHistory = state.positionHistory;
     this.drawOfferedBy = state.drawOfferedBy;
     this.winner = state.winner;
+    this.drawReason = state.drawReason;
     this.version = state.version;
   }
 
@@ -86,6 +89,7 @@ export class Game {
       positionHistory: [],
       drawOfferedBy: null,
       winner: null,
+      drawReason: null,
       version: 0,
     };
   }
@@ -200,7 +204,7 @@ export class Game {
     }
 
     if (this.drawOfferedBy) {
-      this.finish("DRAW");
+      this.finishWithDraw("AGREEMENT");
       return;
     }
 
@@ -210,7 +214,7 @@ export class Game {
   public acceptDraw(color: Color): void {
     this.validateDrawOffer(color);
 
-    this.finish("DRAW");
+    this.finishWithDraw("AGREEMENT");
   }
 
   public declineDraw(color: Color): void {
@@ -428,14 +432,25 @@ export class Game {
       return;
     }
 
-    if (
-      this.isStalemate() ||
-      this.isInsufficientMaterial() ||
-      this.isFiftyMoves() ||
-      this.isThreefoldRepetition()
-    ) {
-      this.finish("DRAW");
+    const drawReason = this.findDrawReason();
+
+    if (drawReason) {
+      this.finishWithDraw(drawReason);
     }
+  }
+
+  private findDrawReason(): TDrawReason | null {
+    if (this.isStalemate()) return "STALEMATE";
+    if (this.isInsufficientMaterial()) return "INSUFFICIENT_MATERIAL";
+    if (this.isFiftyMoves()) return "FIFTY_MOVES";
+    if (this.isThreefoldRepetition()) return "THREEFOLD_REPETITION";
+
+    return null;
+  }
+
+  private finishWithDraw(drawReason: TDrawReason): void {
+    this.finish("DRAW");
+    this.drawReason = drawReason;
   }
 
   private finish(status: TGameStatus, winner: Color | null = null): void {
@@ -453,6 +468,8 @@ export class Game {
       status: this.status,
       winner: this.winner?.toJSON() ?? null,
       drawOfferedBy: this.drawOfferedBy?.toJSON() ?? null,
+      drawReason: this.drawReason,
+      isInCheck: this.isInCheck(),
     };
   }
 }

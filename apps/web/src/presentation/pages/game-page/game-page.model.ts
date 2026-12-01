@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   SERVER_EVENTS,
   type Coordinates,
@@ -13,12 +14,18 @@ import type { IJoinGameRoomService } from "@data/services/join-game-room-service
 import type { IStartGameService } from "@data/services/start-game-service.types";
 import type { IMovePieceService } from "@data/services/move-piece-service.types";
 import type { ICapturePieceService } from "@data/services/capture-piece-service.types";
+import type { IResignGameService } from "@data/services/resign-game-service.types";
+import type { IOfferDrawService } from "@data/services/offer-draw-service.types";
+import type { IAcceptDrawService } from "@data/services/accept-draw-service.types";
+import type { IDeclineDrawService } from "@data/services/decline-draw-service.types";
+import type { ILeaveGameService } from "@data/services/leave-game-service.types";
 import type {
   GetPlayersResponse,
   IGetPlayersService,
 } from "@data/services/get-players-service.types";
 
 import { ErrorCodes } from "@domain/errors/codes";
+import type { PromotionType } from "@domain/models/promotion.model";
 
 import type { ISocketClient } from "@infra/socket/types";
 
@@ -37,6 +44,11 @@ interface IUseGamePageModelParams {
   startGameService: IStartGameService;
   movePieceService: IMovePieceService;
   capturePieceService: ICapturePieceService;
+  resignGameService: IResignGameService;
+  offerDrawService: IOfferDrawService;
+  acceptDrawService: IAcceptDrawService;
+  declineDrawService: IDeclineDrawService;
+  leaveGameService: ILeaveGameService;
   getPlayersService: IGetPlayersService;
   gameRoomId: string;
 }
@@ -53,7 +65,18 @@ export const useGamePageModel = ({
   capturePieceService,
   getPlayersService,
   movePieceService,
+  resignGameService,
+  offerDrawService,
+  acceptDrawService,
+  declineDrawService,
+  leaveGameService,
 }: IUseGamePageModelParams) => {
+  const navigate = useNavigate();
+
+  const { game } = gameStore;
+  const { gameRoom } = gameRoomStore;
+  const { player } = currentPlayerStore;
+
   useEffect(() => {
     const handleMessage = (
       message: GenericEventTransaction<TServerEvents>,
@@ -93,23 +116,40 @@ export const useGamePageModel = ({
 
   const { data: joinedPlayers, isLoading: isLoadingPlayers } =
     useQuery<GetPlayersResponse>({
-      queryKey: [...GAME_PAGE_KEYS.GET_PLAYERS, gameRoomId],
+      queryKey: [
+        ...GAME_PAGE_KEYS.GET_PLAYERS,
+        gameRoomId,
+        gameRoom?.whitePlayerId,
+        gameRoom?.blackPlayerId,
+      ],
       queryFn: () => getPlayersService.execute({ gameRoomId }),
+      enabled: !!gameRoom,
+      placeholderData: keepPreviousData,
     });
 
-  const handleMovePiece = (from: Coordinates, to: Coordinates) => {
+  const handleMovePiece = (
+    from: Coordinates,
+    to: Coordinates,
+    promotion: PromotionType | null,
+  ) => {
     movePieceService.execute({
       gameRoomId,
       from,
       to,
+      promotion,
     });
   };
 
-  const handleCapturePiece = (from: Coordinates, to: Coordinates) => {
+  const handleCapturePiece = (
+    from: Coordinates,
+    to: Coordinates,
+    promotion: PromotionType | null,
+  ) => {
     capturePieceService.execute({
       gameRoomId,
       from,
       to,
+      promotion,
     });
   };
 
@@ -119,13 +159,44 @@ export const useGamePageModel = ({
     });
   }, []);
 
+  const hasLeft =
+    !!gameRoom &&
+    !!player &&
+    gameRoom.whitePlayerId !== player.id &&
+    gameRoom.blackPlayerId !== player.id;
+
+  useEffect(() => {
+    if (hasLeft) {
+      navigate("/", { replace: true });
+    }
+  }, [hasLeft, navigate]);
+
+  const isPlaying = game?.status === "PLAYING" && gameRoom?.status === "STARTED";
+  const isFinished =
+    gameRoom?.status === "FINISHED" ||
+    (!!game && game.status !== "NOT_STARTED" && game.status !== "PLAYING");
+
+  const drawOfferedBy = game?.drawOfferedBy?.value ?? null;
+  const hasOfferedDraw =
+    drawOfferedBy !== null && drawOfferedBy === player?.color.value;
+  const hasReceivedDrawOffer = drawOfferedBy !== null && !hasOfferedDraw;
+
   return {
-    game: gameStore.game,
-    gameRoom: gameRoomStore.gameRoom,
-    player: currentPlayerStore.player,
+    game,
+    gameRoom,
+    player,
+    isPlaying,
+    isFinished,
+    hasOfferedDraw,
+    hasReceivedDrawOffer,
     startGame: () => startGameService.execute({ gameRoomId }),
     movePiece: handleMovePiece,
     capturePiece: handleCapturePiece,
+    resignGame: () => resignGameService.execute({ gameRoomId }),
+    offerDraw: () => offerDrawService.execute({ gameRoomId }),
+    acceptDraw: () => acceptDrawService.execute({ gameRoomId }),
+    declineDraw: () => declineDrawService.execute({ gameRoomId }),
+    leaveGame: () => leaveGameService.execute({ gameRoomId }),
     joinedPlayers,
     isLoadingPlayers,
   };

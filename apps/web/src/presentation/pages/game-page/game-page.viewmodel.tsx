@@ -4,6 +4,11 @@ import { JoinGameRoomService } from "@data/services/join-game-room-service";
 import { StartGameService } from "@data/services/start-game-service";
 import { MovePieceService } from "@data/services/move-piece-service";
 import { CapturePieceService } from "@data/services/capture-piece-service";
+import { ResignGameService } from "@data/services/resign-game-service";
+import { OfferDrawService } from "@data/services/offer-draw-service";
+import { AcceptDrawService } from "@data/services/accept-draw-service";
+import { DeclineDrawService } from "@data/services/decline-draw-service";
+import { LeaveGameService } from "@data/services/leave-game-service";
 import { GetPlayersService } from "@data/services/get-players-service";
 
 import { socketClient } from "@infra/socket/instance";
@@ -23,6 +28,11 @@ const joinGameRoomService = new JoinGameRoomService(socketClient);
 const startGameService = new StartGameService(socketClient);
 const movePieceService = new MovePieceService(socketClient);
 const capturePieceService = new CapturePieceService(socketClient);
+const resignGameService = new ResignGameService(socketClient);
+const offerDrawService = new OfferDrawService(socketClient);
+const acceptDrawService = new AcceptDrawService(socketClient);
+const declineDrawService = new DeclineDrawService(socketClient);
+const leaveGameService = new LeaveGameService(socketClient);
 const getPlayersService = new GetPlayersService(httpClient);
 
 export default function GamePageViewModel() {
@@ -43,6 +53,11 @@ export default function GamePageViewModel() {
     startGameService,
     movePieceService,
     capturePieceService,
+    resignGameService,
+    offerDrawService,
+    acceptDrawService,
+    declineDrawService,
+    leaveGameService,
     getPlayersService,
   });
 

@@ -1,5 +1,6 @@
 import type {
   TColorValue,
+  TDrawReason,
   TGameStatus,
   TPieceStatus,
   TPieceType,
@@ -21,4 +22,8 @@ export interface Game {
   turn: { value: TColorValue };
   capturedPieces: Record<TColorValue, Piece[]>;
   status: TGameStatus;
+  winner: { value: TColorValue } | null;
+  drawOfferedBy: { value: TColorValue } | null;
+  drawReason: TDrawReason | null;
+  isInCheck: boolean;
 }

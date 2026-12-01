@@ -58,6 +58,7 @@ export class GameRepository implements IGameRepository {
       positionHistory: game.positionHistory,
       drawOfferedBy: game.drawOfferedBy ? new Color(game.drawOfferedBy) : null,
       winner: game.winner ? new Color(game.winner) : null,
+      drawReason: game.drawReason,
       version: game.version,
     });
   }
@@ -90,6 +91,7 @@ export class GameRepository implements IGameRepository {
       positionHistory: state.positionHistory,
       drawOfferedBy: state.drawOfferedBy?.value ?? null,
       winner: state.winner?.value ?? null,
+      drawReason: state.drawReason,
     };
   }
 

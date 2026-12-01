@@ -549,6 +549,7 @@ describe("Game", () => {
       game.move(new Position(5, 7), new Position(5, 1));
 
       expect(game.status).toBe("DRAW");
+      expect(game.drawReason).toBe("STALEMATE");
     });
   });
 
@@ -863,6 +864,7 @@ describe("Game", () => {
       game.offerDraw(new Color("BLACK"));
 
       expect(game.status).toBe("DRAW");
+      expect(game.drawReason).toBe("AGREEMENT");
       expect(game.winner).toBeNull();
       expect(game.drawOfferedBy).toBeNull();
     });
@@ -1018,6 +1020,7 @@ describe("Game", () => {
 
       expect(game.isInsufficientMaterial()).toBe(true);
       expect(game.status).toBe("DRAW");
+      expect(game.drawReason).toBe("INSUFFICIENT_MATERIAL");
     });
   });
 
@@ -1031,9 +1034,9 @@ describe("Game", () => {
     ];
 
     it.each([
-      [98, "PLAYING"],
-      [99, "DRAW"],
-    ])("Should turn %i halfmoves into %s", (halfmoveClock, status) => {
+      [98, "PLAYING", null],
+      [99, "DRAW", "FIFTY_MOVES"],
+    ])("Should turn %i halfmoves into %s", (halfmoveClock, status, reason) => {
       const game = createGame("WHITE", pieces);
       game.halfmoveClock = halfmoveClock;
 
@@ -1041,6 +1044,7 @@ describe("Game", () => {
 
       expect(game.halfmoveClock).toBe(halfmoveClock + 1);
       expect(game.status).toBe(status);
+      expect(game.drawReason).toBe(reason);
     });
 
     it("Should restart after a pawn move", () => {
@@ -1098,6 +1102,7 @@ describe("Game", () => {
 
       shuffleKnights(game);
       expect(game.status).toBe("DRAW");
+      expect(game.drawReason).toBe("THREEFOLD_REPETITION");
       expect(game.winner).toBeNull();
     });
 
@@ -1155,7 +1160,23 @@ describe("Game", () => {
       expect(setup().game.toJSON()).toMatchObject({
         winner: null,
         drawOfferedBy: null,
+        drawReason: null,
+        isInCheck: false,
       });
+    });
+
+    it("Should return the draw reason", () => {
+      const { game } = setup();
+      game.offerDraw(new Color("WHITE"));
+      game.acceptDraw(new Color("BLACK"));
+
+      expect(game.toJSON().drawReason).toBe("AGREEMENT");
+    });
+
+    it("Should return if the king of the turn is in check", () => {
+      const game = createGame("BLACK", BACK_RANK_MATE);
+
+      expect(game.toJSON().isInCheck).toBe(true);
     });
 
     it("Should return the draw offer", () => {

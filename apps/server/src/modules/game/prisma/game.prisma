@@ -11,19 +11,28 @@ enum GameStatus {
   DRAW
 }
 
+enum DrawReason {
+  AGREEMENT
+  STALEMATE
+  INSUFFICIENT_MATERIAL
+  FIFTY_MOVES
+  THREEFOLD_REPETITION
+}
+
 model Game {
-  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   board           Json
   turn            Color
-  capturedPieces  Json       @map("captured_pieces")
+  capturedPieces  Json        @map("captured_pieces")
   status          GameStatus
-  castlingRights  Json       @map("castling_rights")
-  enPassantTarget Json?      @map("en_passant_target")
-  halfmoveClock   Int        @default(0) @map("halfmove_clock")
-  positionHistory String[]   @default([]) @map("position_history")
-  drawOfferedBy   Color?     @map("draw_offered_by")
+  castlingRights  Json        @map("castling_rights")
+  enPassantTarget Json?       @map("en_passant_target")
+  halfmoveClock   Int         @default(0) @map("halfmove_clock")
+  positionHistory String[]    @default([]) @map("position_history")
+  drawOfferedBy   Color?      @map("draw_offered_by")
   winner          Color?
-  version         Int        @default(0)
+  drawReason      DrawReason? @map("draw_reason")
+  version         Int         @default(0)
   gameRoom        GameRoom?
 
   @@map("games")
