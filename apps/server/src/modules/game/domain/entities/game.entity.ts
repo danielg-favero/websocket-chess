@@ -1,4 +1,9 @@
-import { TColorValue, TDrawReason, TGameStatus } from "@websocket-chess/shared";
+import {
+  TColorValue,
+  TDrawReason,
+  TGameStatus,
+  TMoveType,
+} from "@websocket-chess/shared";
 
 import { InvalidPositionError } from "../errors/invalid-position";
 import { OutOfBoundsError } from "../errors/out-of-bounds";
@@ -22,6 +27,7 @@ import { Board } from "../objects/board.object";
 import { CastlingRights } from "../objects/castling-rights.object";
 import { Color } from "../objects/color.object";
 import { Piece } from "../objects/piece.object";
+import { Move } from "../objects/move.object";
 import { King } from "../objects/pieces/king.object";
 import { Pawn } from "../objects/pieces/pawn.object";
 import { Position } from "../objects/position.object";
@@ -42,6 +48,7 @@ export interface IGameState {
   drawOfferedBy: Color | null;
   winner: Color | null;
   drawReason: TDrawReason | null;
+  lastMove: Move | null;
   version: number;
 }
 
@@ -60,6 +67,7 @@ export class Game {
   drawOfferedBy: Color | null;
   winner: Color | null;
   drawReason: TDrawReason | null;
+  lastMove: Move | null;
 
   constructor(id: string, state: IGameState) {
     this.id = id;
@@ -74,6 +82,7 @@ export class Game {
     this.drawOfferedBy = state.drawOfferedBy;
     this.winner = state.winner;
     this.drawReason = state.drawReason;
+    this.lastMove = state.lastMove;
     this.version = state.version;
   }
 
@@ -90,6 +99,7 @@ export class Game {
       drawOfferedBy: null,
       winner: null,
       drawReason: null,
+      lastMove: null,
       version: 0,
     };
   }
@@ -376,6 +386,7 @@ export class Game {
 
     const isIrreversible =
       piece instanceof Pawn || this.board.getPieceAt(to) !== null;
+    const moveType = this.getMoveType(piece, from, to);
 
     this.storeCapturedPiece(piece, from, to);
     this.board = board;
@@ -386,12 +397,24 @@ export class Game {
     this.enPassantTarget =
       piece instanceof Pawn ? piece.getEnPassantTarget(from, to) : null;
     this.halfmoveClock = isIrreversible ? 0 : this.halfmoveClock + 1;
+    this.lastMove = new Move(from, to, moveType);
 
     if (isIrreversible) {
       this.positionHistory = [];
     }
 
     this.finishTurn();
+  }
+
+  private getMoveType(piece: Piece, from: Position, to: Position): TMoveType {
+    if (piece instanceof Pawn && piece.canPromote(to)) return "PROMOTION";
+    if (this.isCastling(piece, from, to)) return "CASTLE";
+
+    if (this.board.getPieceAt(to) || this.isEnPassant(piece, from, to)) {
+      return "CAPTURE";
+    }
+
+    return "MOVE";
   }
 
   private storeCapturedPiece(piece: Piece, from: Position, to: Position): void {
@@ -470,6 +493,7 @@ export class Game {
       drawOfferedBy: this.drawOfferedBy?.toJSON() ?? null,
       drawReason: this.drawReason,
       isInCheck: this.isInCheck(),
+      lastMove: this.lastMove?.toJSON() ?? null,
     };
   }
 }

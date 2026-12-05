@@ -29,4 +29,14 @@ export const enPassantTargetSchema = z
   .object({ x: z.int(), y: z.int() })
   .nullable();
 
+const positionSchema = z.object({ x: z.int(), y: z.int() });
+
+export const lastMoveSchema = z
+  .object({
+    from: positionSchema,
+    to: positionSchema,
+    type: z.enum(["MOVE", "CAPTURE", "CASTLE", "PROMOTION"]),
+  })
+  .nullable();
+
 export type StoredPiece = z.infer<typeof pieceSchema>;

@@ -1,7 +1,9 @@
 import type {
+  Coordinates,
   TColorValue,
   TDrawReason,
   TGameStatus,
+  TMoveType,
   TPieceStatus,
   TPieceType,
 } from "@websocket-chess/shared";
@@ -16,6 +18,12 @@ export interface Board {
   grid: Array<Array<Piece | null>>;
 }
 
+export interface Move {
+  from: Coordinates;
+  to: Coordinates;
+  type: TMoveType;
+}
+
 export interface Game {
   id: string;
   board: Board;
@@ -26,4 +34,5 @@ export interface Game {
   drawOfferedBy: { value: TColorValue } | null;
   drawReason: TDrawReason | null;
   isInCheck: boolean;
+  lastMove: Move | null;
 }

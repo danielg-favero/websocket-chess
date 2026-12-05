@@ -10,6 +10,8 @@ import {
 } from "@websocket-chess/shared";
 import { toast } from "@lib/toast";
 
+import { useGameSounds } from "@hooks/use-game-sounds";
+
 import type { IJoinGameRoomService } from "@data/services/join-game-room-service.types";
 import type { IStartGameService } from "@data/services/start-game-service.types";
 import type { IMovePieceService } from "@data/services/move-piece-service.types";
@@ -29,6 +31,8 @@ import type { PromotionType } from "@domain/models/promotion.model";
 
 import type { ISocketClient } from "@infra/socket/types";
 
+import type { ISoundPlayer } from "@lib/sound-player";
+
 import type { ICurrentPlayerStore } from "@presentation/stores/current-player.store";
 import type { IGameRoomStore } from "@presentation/stores/game-room-store";
 import type { IGameStore } from "@presentation/stores/game-store";
@@ -40,6 +44,7 @@ interface IUseGamePageModelParams {
   currentPlayerStore: ICurrentPlayerStore;
   clearSession: VoidFunction;
   socketClient: ISocketClient;
+  soundPlayer: ISoundPlayer;
   joinGameRoomService: IJoinGameRoomService;
   startGameService: IStartGameService;
   movePieceService: IMovePieceService;
@@ -59,6 +64,7 @@ export const useGamePageModel = ({
   currentPlayerStore,
   clearSession,
   socketClient,
+  soundPlayer,
   gameRoomId,
   joinGameRoomService,
   startGameService,
@@ -76,6 +82,8 @@ export const useGamePageModel = ({
   const { game } = gameStore;
   const { gameRoom } = gameRoomStore;
   const { player } = currentPlayerStore;
+
+  useGameSounds(game, soundPlayer);
 
   useEffect(() => {
     const handleMessage = (

@@ -14,6 +14,8 @@ import { GetPlayersService } from "@data/services/get-players-service";
 import { socketClient } from "@infra/socket/instance";
 import { HTTPClient } from "@infra/http/client";
 
+import { SoundPlayer } from "@lib/sound-player";
+
 import { useGame } from "@presentation/stores/game-store";
 import { useGameRoom } from "@presentation/stores/game-room-store";
 import { useCurrentPlayer } from "@presentation/stores/current-player.store";
@@ -23,6 +25,7 @@ import { useGamePageModel } from "./game-page.model";
 import GamePageView from "./game-page.view";
 
 const httpClient = new HTTPClient();
+const soundPlayer = new SoundPlayer();
 
 const joinGameRoomService = new JoinGameRoomService(socketClient);
 const startGameService = new StartGameService(socketClient);
@@ -49,6 +52,7 @@ export default function GamePageViewModel() {
     currentPlayerStore,
     clearSession,
     socketClient,
+    soundPlayer,
     joinGameRoomService,
     startGameService,
     movePieceService,

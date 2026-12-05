@@ -1155,6 +1155,83 @@ describe("Game", () => {
     });
   });
 
+  describe("lastMove", () => {
+    it("Should be null before any move", () => {
+      expect(setup().game.lastMove).toBeNull();
+    });
+
+    it("Should store a move", () => {
+      const { game } = setup();
+
+      game.move(FROM, TO);
+
+      expect(game.lastMove?.toJSON()).toEqual({
+        from: FROM.toJSON(),
+        to: TO.toJSON(),
+        type: "MOVE",
+      });
+    });
+
+    it("Should store a capture", () => {
+      const { game, enemy } = setup();
+      game.board.placePieceAt(enemy, TO);
+
+      game.capture(FROM, TO);
+
+      expect(game.lastMove?.type).toBe("CAPTURE");
+    });
+
+    it("Should store an en passant as a capture", () => {
+      const game = createGame("BLACK", [
+        ["KING", "WHITE", 4, 7],
+        ["KING", "BLACK", 4, 0],
+        ["PAWN", "WHITE", 4, 3],
+        ["PAWN", "BLACK", 3, 1],
+      ]);
+      game.move(new Position(3, 1), new Position(3, 3));
+
+      game.capture(new Position(4, 3), new Position(3, 2));
+
+      expect(game.lastMove?.type).toBe("CAPTURE");
+    });
+
+    it("Should store a castling", () => {
+      const game = createGame("WHITE", [
+        ["KING", "WHITE", 4, 7],
+        ["ROOK", "WHITE", 7, 7],
+        ["KING", "BLACK", 4, 0],
+      ]);
+
+      game.move(new Position(4, 7), new Position(6, 7));
+
+      expect(game.lastMove?.type).toBe("CASTLE");
+    });
+
+    it.each(["move", "capture"] as const)(
+      "Should store a promotion through %s",
+      (action) => {
+        const game = createGame("WHITE", [
+          ["KING", "WHITE", 4, 7],
+          ["KING", "BLACK", 4, 2],
+          ["PAWN", "WHITE", 0, 1],
+          ["ROOK", "BLACK", 1, 0],
+        ]);
+        const to = action === "move" ? new Position(0, 0) : new Position(1, 0);
+
+        game[action](new Position(0, 1), to);
+
+        expect(game.lastMove?.type).toBe("PROMOTION");
+      },
+    );
+
+    it("Should not change after an invalid move", () => {
+      const { game } = setup();
+
+      expect(() => game.move(FROM, new Position(1, 4))).toThrow();
+      expect(game.lastMove).toBeNull();
+    });
+  });
+
   describe("toJSON", () => {
     it("Should return null if there is no winner or draw offer", () => {
       expect(setup().game.toJSON()).toMatchObject({
@@ -1162,6 +1239,7 @@ describe("Game", () => {
         drawOfferedBy: null,
         drawReason: null,
         isInCheck: false,
+        lastMove: null,
       });
     });
 

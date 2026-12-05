@@ -32,6 +32,7 @@ model Game {
   drawOfferedBy   Color?      @map("draw_offered_by")
   winner          Color?
   drawReason      DrawReason? @map("draw_reason")
+  lastMove        Json?       @map("last_move")
   version         Int         @default(0)
   gameRoom        GameRoom?
 

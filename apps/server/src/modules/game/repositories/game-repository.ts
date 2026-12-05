@@ -6,6 +6,7 @@ import {
   capturedPiecesSchema,
   castlingRightsSchema,
   enPassantTargetSchema,
+  lastMoveSchema,
   StoredPiece,
 } from "./game-repository.schema";
 import { Game, IGameState } from "../domain/entities/game.entity";
@@ -13,6 +14,7 @@ import { createPiece } from "../domain/helpers/create-piece";
 import { Board } from "../domain/objects/board.object";
 import { CastlingRights } from "../domain/objects/castling-rights.object";
 import { Color } from "../domain/objects/color.object";
+import { Move } from "../domain/objects/move.object";
 import { Piece } from "../domain/objects/piece.object";
 import { Position } from "../domain/objects/position.object";
 
@@ -36,6 +38,7 @@ export class GameRepository implements IGameRepository {
     const capturedPieces = capturedPiecesSchema.parse(game.capturedPieces);
     const castlingRights = castlingRightsSchema.parse(game.castlingRights);
     const enPassantTarget = enPassantTargetSchema.parse(game.enPassantTarget);
+    const lastMove = lastMoveSchema.parse(game.lastMove);
 
     const board = new Board();
     board.grid = grid.map((row) =>
@@ -59,6 +62,13 @@ export class GameRepository implements IGameRepository {
       drawOfferedBy: game.drawOfferedBy ? new Color(game.drawOfferedBy) : null,
       winner: game.winner ? new Color(game.winner) : null,
       drawReason: game.drawReason,
+      lastMove: lastMove
+        ? new Move(
+            new Position(lastMove.from.x, lastMove.from.y),
+            new Position(lastMove.to.x, lastMove.to.y),
+            lastMove.type,
+          )
+        : null,
       version: game.version,
     });
   }
@@ -92,6 +102,7 @@ export class GameRepository implements IGameRepository {
       drawOfferedBy: state.drawOfferedBy?.value ?? null,
       winner: state.winner?.value ?? null,
       drawReason: state.drawReason,
+      lastMove: state.lastMove?.toJSON() ?? Prisma.DbNull,
     };
   }
 
